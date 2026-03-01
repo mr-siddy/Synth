@@ -9,6 +9,7 @@
 import fs from 'fs';
 import path from 'path';
 import pino from 'pino';
+import QRCode from 'qrcode';
 import qrcode from 'qrcode-terminal';
 import readline from 'readline';
 
@@ -103,6 +104,16 @@ async function connectSocket(
     if (qr) {
       // Write raw QR data to file so the setup skill can render it
       fs.writeFileSync(QR_FILE, qr);
+      // Save QR code as PNG image for easy scanning
+      const qrImagePath = path.join(path.dirname(QR_FILE), 'qr-code.png');
+      QRCode.toFile(qrImagePath, qr, { width: 512, margin: 2 }, (err) => {
+        if (err) {
+          console.error('Failed to save QR image:', err.message);
+        } else {
+          console.log(`\n📱 QR code image saved to: ${qrImagePath}`);
+          console.log('  Open it and scan with your phone.\n');
+        }
+      });
       console.log('Scan this QR code with WhatsApp:\n');
       console.log('  1. Open WhatsApp on your phone');
       console.log('  2. Tap Settings → Linked Devices → Link a Device');
