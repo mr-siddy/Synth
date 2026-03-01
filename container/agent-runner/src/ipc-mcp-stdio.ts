@@ -20,6 +20,37 @@ const chatJid = process.env.NANOCLAW_CHAT_JID!;
 const groupFolder = process.env.NANOCLAW_GROUP_FOLDER!;
 const isMain = process.env.NANOCLAW_IS_MAIN === '1';
 
+const GW_RESULTS_DIR = path.join(IPC_DIR, 'gw_results');
+
+async function waitForGwResult(
+  requestId: string,
+  maxWait = 120000,
+): Promise<{ success: boolean; message: string; data?: unknown }> {
+  const resultFile = path.join(GW_RESULTS_DIR, `${requestId}.json`);
+  const pollInterval = 1000;
+  let elapsed = 0;
+
+  while (elapsed < maxWait) {
+    if (fs.existsSync(resultFile)) {
+      try {
+        const result = JSON.parse(fs.readFileSync(resultFile, 'utf-8'));
+        fs.unlinkSync(resultFile);
+        return result;
+      } catch (err) {
+        return { success: false, message: `Failed to read result: ${err}` };
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, pollInterval));
+    elapsed += pollInterval;
+  }
+
+  return { success: false, message: 'Request timed out (120s)' };
+}
+
+function generateRequestId(prefix: string): string {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 function writeIpcFile(dir: string, data: object): string {
   fs.mkdirSync(dir, { recursive: true });
 
@@ -276,6 +307,191 @@ Use available_groups.json to find the JID for a group. The folder name should be
 
     return {
       content: [{ type: 'text' as const, text: `Group "${args.name}" registered. It will start receiving messages immediately.` }],
+    };
+  },
+);
+
+server.tool(
+  'drive_upload',
+  'Upload a file from the workspace to Google Drive. Creates parent folders automatically.',
+  {
+    file_path: z.string().describe('Path to the file in the workspace (e.g., /workspace/group/report.xlsx)'),
+    drive_folder_path: z.string().describe('Drive folder path (e.g., "2026-03/Reports")'),
+    file_name: z.string().optional().describe('Override filename on Drive (defaults to source filename)'),
+  },
+  async (args) => {
+    const requestId = generateRequestId('gw-upload');
+    writeIpcFile(TASKS_DIR, {
+      type: 'gw_drive_upload',
+      requestId,
+      filePath: args.file_path,
+      driveFolderPath: args.drive_folder_path,
+      fileName: args.file_name,
+      groupFolder,
+      timestamp: new Date().toISOString(),
+    });
+
+    const result = await waitForGwResult(requestId);
+    return {
+      content: [{ type: 'text' as const, text: result.success
+        ? `${result.message}\n${JSON.stringify(result.data)}`
+        : result.message }],
+      isError: !result.success,
+    };
+  },
+);
+
+server.tool(
+  'drive_download',
+  'Download a file from Google Drive to the workspace.',
+  {
+    file_id: z.string().describe('Google Drive file ID'),
+    dest_path: z.string().describe('Destination path in workspace (e.g., /workspace/group/existing-report.xlsx)'),
+  },
+  async (args) => {
+    const requestId = generateRequestId('gw-download');
+    writeIpcFile(TASKS_DIR, {
+      type: 'gw_drive_download',
+      requestId,
+      fileId: args.file_id,
+      destPath: args.dest_path,
+      groupFolder,
+      timestamp: new Date().toISOString(),
+    });
+
+    const result = await waitForGwResult(requestId);
+    return {
+      content: [{ type: 'text' as const, text: result.success
+        ? `${result.message}\n${JSON.stringify(result.data)}`
+        : result.message }],
+      isError: !result.success,
+    };
+  },
+);
+
+server.tool(
+  'drive_ensure_folder',
+  'Create a folder path on Google Drive if it does not exist.',
+  {
+    folder_path: z.string().describe('Folder path to create (e.g., "2026-03/Reports")'),
+  },
+  async (args) => {
+    const requestId = generateRequestId('gw-folder');
+    writeIpcFile(TASKS_DIR, {
+      type: 'gw_drive_ensure_folder',
+      requestId,
+      folderPath: args.folder_path,
+      groupFolder,
+      timestamp: new Date().toISOString(),
+    });
+
+    const result = await waitForGwResult(requestId);
+    return {
+      content: [{ type: 'text' as const, text: result.success
+        ? `${result.message}\n${JSON.stringify(result.data)}`
+        : result.message }],
+      isError: !result.success,
+    };
+  },
+);
+
+server.tool(
+  'calendar_check',
+  'Check Google Calendar availability. Returns busy and free slots for a date range (9am-6pm workdays).',
+  {
+    start_date: z.string().describe('Start date (ISO format, e.g., "2026-03-01")'),
+    end_date: z.string().describe('End date (ISO format, e.g., "2026-03-08")'),
+  },
+  async (args) => {
+    const requestId = generateRequestId('gw-cal-check');
+    writeIpcFile(TASKS_DIR, {
+      type: 'gw_calendar_check',
+      requestId,
+      startDate: args.start_date,
+      endDate: args.end_date,
+      groupFolder,
+      timestamp: new Date().toISOString(),
+    });
+
+    const result = await waitForGwResult(requestId);
+    return {
+      content: [{ type: 'text' as const, text: result.success
+        ? `${result.message}\n${JSON.stringify(result.data)}`
+        : result.message }],
+      isError: !result.success,
+    };
+  },
+);
+
+server.tool(
+  'calendar_create',
+  'Create a Google Calendar event.',
+  {
+    title: z.string().describe('Event title'),
+    start: z.string().describe('Start time (ISO format)'),
+    end: z.string().describe('End time (ISO format)'),
+    attendees: z.array(z.string()).optional().describe('List of attendee email addresses'),
+    description: z.string().optional().describe('Event description'),
+  },
+  async (args) => {
+    const requestId = generateRequestId('gw-cal-create');
+    writeIpcFile(TASKS_DIR, {
+      type: 'gw_calendar_create',
+      requestId,
+      title: args.title,
+      start: args.start,
+      end: args.end,
+      attendees: args.attendees,
+      description: args.description,
+      groupFolder,
+      timestamp: new Date().toISOString(),
+    });
+
+    const result = await waitForGwResult(requestId);
+    return {
+      content: [{ type: 'text' as const, text: result.success
+        ? `${result.message}\n${JSON.stringify(result.data)}`
+        : result.message }],
+      isError: !result.success,
+    };
+  },
+);
+
+server.tool(
+  'gmail_send_reply',
+  'Send a reply to a Gmail thread. Main group only.',
+  {
+    thread_id: z.string().describe('Gmail thread ID to reply to'),
+    to: z.string().describe('Recipient email address'),
+    subject: z.string().describe('Email subject (without Re: prefix)'),
+    body: z.string().describe('Reply body text'),
+  },
+  async (args) => {
+    if (!isMain) {
+      return {
+        content: [{ type: 'text' as const, text: 'Only the main group can send Gmail replies.' }],
+        isError: true,
+      };
+    }
+
+    const requestId = generateRequestId('gw-gmail-reply');
+    writeIpcFile(TASKS_DIR, {
+      type: 'gw_gmail_send_reply',
+      requestId,
+      threadId: args.thread_id,
+      to: args.to,
+      subject: args.subject,
+      body: args.body,
+      groupFolder,
+      timestamp: new Date().toISOString(),
+    });
+
+    const result = await waitForGwResult(requestId);
+    return {
+      content: [{ type: 'text' as const, text: result.success
+        ? `${result.message}\n${JSON.stringify(result.data)}`
+        : result.message }],
+      isError: !result.success,
     };
   },
 );
