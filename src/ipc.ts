@@ -381,7 +381,31 @@ export async function processTaskIpc(
       }
       break;
 
-    default:
-      logger.warn({ type: data.type }, 'Unknown IPC task type');
+    default: {
+      // Try google-workspace handler (dynamic import — file is outside src/ rootDir)
+      let handled = false;
+      try {
+        const gwPath = path.join(
+          process.cwd(),
+          '.claude',
+          'skills',
+          'google-workspace',
+          'host.js',
+        );
+        const { handleGoogleWorkspaceIpc } = await import(gwPath);
+        handled = await handleGoogleWorkspaceIpc(
+          data as Record<string, unknown>,
+          sourceGroup,
+          isMain,
+          DATA_DIR,
+        );
+      } catch {
+        // google-workspace skill not installed — ignore
+      }
+      if (!handled) {
+        logger.warn({ type: data.type }, 'Unknown IPC task type');
+      }
+      break;
+    }
   }
 }
