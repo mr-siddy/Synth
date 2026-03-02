@@ -12,6 +12,7 @@ import {
   CONTAINER_MAX_OUTPUT_SIZE,
   CONTAINER_TIMEOUT,
   DATA_DIR,
+  DISCOVERY_DIR,
   GROUPS_DIR,
   IDLE_TIMEOUT,
   TIMEZONE,
@@ -196,6 +197,15 @@ function buildVolumeMounts(
     hostPath: groupAgentRunnerDir,
     containerPath: '/app/src',
     readonly: false,
+  });
+
+  // Discovery Engine data (read-only for the agent)
+  const discoveryDir = path.join(DISCOVERY_DIR, group.folder);
+  fs.mkdirSync(discoveryDir, { recursive: true });
+  mounts.push({
+    hostPath: discoveryDir,
+    containerPath: '/workspace/discovery',
+    readonly: true,
   });
 
   // Additional mounts validated against external allowlist (tamper-proof from containers)

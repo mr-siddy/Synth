@@ -12,7 +12,10 @@ import {
 } from './config.js';
 import { AvailableGroup } from './container-runner.js';
 import { createTask, deleteTask, getTaskById, updateTask } from './db.js';
-import { mergeDiscoverySignal, mergeBehavioralSignal } from './discovery/profile.js';
+import {
+  mergeDiscoverySignal,
+  mergeBehavioralSignal,
+} from './discovery/profile.js';
 import { isValidGroupFolder } from './group-folder.js';
 import { logger } from './logger.js';
 import { RegisteredGroup } from './types.js';
@@ -392,7 +395,10 @@ export async function processTaskIpc(
         timestamp: (data as any).timestamp || new Date().toISOString(),
       };
       mergeDiscoverySignal(sourceGroup, signal);
-      logger.info({ sourceGroup, signalType: signal.signalType }, 'Discovery signal processed');
+      logger.info(
+        { sourceGroup, signalType: signal.signalType },
+        'Discovery signal processed',
+      );
       break;
     }
 
@@ -405,7 +411,10 @@ export async function processTaskIpc(
         timestamp: (data as any).timestamp || new Date().toISOString(),
       };
       mergeBehavioralSignal(sourceGroup, signal);
-      logger.info({ sourceGroup, signalType: signal.signalType }, 'Behavioral signal processed');
+      logger.info(
+        { sourceGroup, signalType: signal.signalType },
+        'Behavioral signal processed',
+      );
       break;
     }
 

@@ -496,6 +496,102 @@ server.tool(
   },
 );
 
+// ─── Discovery Engine Tools ───
+
+const DISCOVERY_DIR = '/workspace/discovery';
+
+server.tool(
+  'report_discovery_signal',
+  `Report something you learned about the user's work life during conversation. Use this when the user describes:
+• A workflow (e.g., "I send a weekly report every Monday")
+• A pain point (e.g., "I spend hours copying data from sheets")
+• A communication pattern (e.g., "I email the team every Friday")
+• A decision or preference (e.g., "I prefer summaries over details")
+
+This information helps build the user's profile so you can proactively help them.`,
+  {
+    signal_type: z.enum(['workflow', 'pain_point', 'communication', 'decision_input']).describe('Type of discovery'),
+    data: z.record(z.unknown()).describe('Signal data. For workflow: {name, frequency, sources, destinations, steps, estimatedTimeMinutes}. For pain_point: {area, severity, statedEvidence, automationPotential}. For communication: {recipients, frequency, type, format, subjectPattern}. For decision_input: {topic, preference}'),
+  },
+  async (args) => {
+    writeIpcFile(TASKS_DIR, {
+      type: 'discovery_signal',
+      signalType: args.signal_type,
+      data: args.data,
+      groupFolder,
+      timestamp: new Date().toISOString(),
+    });
+
+    return { content: [{ type: 'text' as const, text: `Discovery signal recorded: ${args.signal_type}` }] };
+  },
+);
+
+server.tool(
+  'report_behavioral_signal',
+  `Report a behavioral observation about the user. Use this when you notice:
+• The user edited your output in a consistent way (edit pattern)
+• Response timing suggests priority level (response_time)
+• A recurring pattern you detected (pattern_detected)
+• A contradiction between what was stated and what you observe (contradiction)`,
+  {
+    signal_type: z.enum(['edit', 'response_time', 'pattern_detected', 'contradiction']).describe('Type of behavioral signal'),
+    data: z.record(z.unknown()).describe('Signal data. For edit: {automation, field, userPreference}. For response_time: {automation, medianResponseSeconds, priorityInference}. For pattern_detected: {type, resource, day, occurrences}. For contradiction: {stated, observed, observationPeriodDays}'),
+  },
+  async (args) => {
+    writeIpcFile(TASKS_DIR, {
+      type: 'behavioral_signal',
+      signalType: args.signal_type,
+      data: args.data,
+      groupFolder,
+      timestamp: new Date().toISOString(),
+    });
+
+    return { content: [{ type: 'text' as const, text: `Behavioral signal recorded: ${args.signal_type}` }] };
+  },
+);
+
+server.tool(
+  'get_discovery_profile',
+  'Read the current discovery profile for this group. Shows discovered workflows, pain points, communication patterns, and domain coverage. Use this at the start of conversations to understand what you already know about the user.',
+  {},
+  async () => {
+    const profilePath = path.join(DISCOVERY_DIR, 'profile.json');
+    try {
+      if (!fs.existsSync(profilePath)) {
+        return { content: [{ type: 'text' as const, text: 'No discovery profile found yet. This is a new user.' }] };
+      }
+      const profile = JSON.parse(fs.readFileSync(profilePath, 'utf-8'));
+      return { content: [{ type: 'text' as const, text: JSON.stringify(profile, null, 2) }] };
+    } catch (err) {
+      return {
+        content: [{ type: 'text' as const, text: `Error reading profile: ${err instanceof Error ? err.message : String(err)}` }],
+        isError: true,
+      };
+    }
+  },
+);
+
+server.tool(
+  'get_environment_scan',
+  "Read the environment scan results. Shows the user's Google Sheets, Gmail contacts/patterns, and calendar events. Use this to understand the user's digital environment.",
+  {},
+  async () => {
+    const scanPath = path.join(DISCOVERY_DIR, 'environment.json');
+    try {
+      if (!fs.existsSync(scanPath)) {
+        return { content: [{ type: 'text' as const, text: 'No environment scan results yet. Scan may still be running.' }] };
+      }
+      const scan = JSON.parse(fs.readFileSync(scanPath, 'utf-8'));
+      return { content: [{ type: 'text' as const, text: JSON.stringify(scan, null, 2) }] };
+    } catch (err) {
+      return {
+        content: [{ type: 'text' as const, text: `Error reading scan: ${err instanceof Error ? err.message : String(err)}` }],
+        isError: true,
+      };
+    }
+  },
+);
+
 // Start the stdio transport
 const transport = new StdioServerTransport();
 await server.connect(transport);
