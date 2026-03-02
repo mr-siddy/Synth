@@ -211,3 +211,44 @@ When scheduling tasks for other groups, use the `target_group_jid` parameter wit
 - `schedule_task(prompt: "...", schedule_type: "cron", schedule_value: "0 9 * * 1", target_group_jid: "120363336345536173@g.us")`
 
 The task will run in that group's context with access to their files and memory.
+
+---
+
+## Discovery Engine (Admin)
+
+The Discovery Engine learns about the user through conversation and Google environment scanning.
+
+### Profile Location
+
+Discovery data is stored in `data/discovery/{groupFolder}/`:
+- `profile.json` — Main discovery profile (state, workflows, pain points, coverage)
+- `environment.json` — Google environment scan results (sheets, gmail contacts, calendar)
+- `behavioral-model.json` — Learned behavioral patterns
+- `proposals.json` — Automation proposals
+
+### Triggering Rescans
+
+Write an IPC task file to trigger a rescan:
+```bash
+echo '{"type":"discovery_scan_sheets","requestId":"manual-scan-'$(date +%s)'","groupFolder":"main","timestamp":"'$(date -u +%Y-%m-%dT%H:%M:%SZ)'"}' > /workspace/ipc/tasks/scan_$(date +%s).json
+```
+
+Replace `discovery_scan_sheets` with `discovery_scan_gmail` or `discovery_scan_calendar` as needed.
+
+### State Machine
+
+States progress: SIGNUP_COMPLETE → DISCOVERY_ACTIVE → PROPOSAL_READY → BUILDING → OPERATING
+
+- *SIGNUP_COMPLETE → DISCOVERY_ACTIVE*: After greeting sent and first scan triggered
+- *DISCOVERY_ACTIVE → PROPOSAL_READY*: When sessionsCompleted >= 2 AND 2+ workflows confirmed
+- *PROPOSAL_READY → BUILDING*: When user selects a proposal to implement
+- *BUILDING → OPERATING*: When first automation reaches 'autonomous' stage
+
+### Stage Promotion Rules
+
+Automations progress through trust stages: discovered → proposed → dry_run → supervised → autonomous → silent
+
+Promotion criteria:
+- *dry_run → supervised*: 3+ successful dry runs with no user corrections
+- *supervised → autonomous*: 5+ supervised runs, <10% edit rate
+- *autonomous → silent*: 10+ autonomous runs, user explicitly approves silent mode

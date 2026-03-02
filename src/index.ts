@@ -41,6 +41,7 @@ import { startIpcWatcher } from './ipc.js';
 import { findChannel, formatMessages, formatOutbound } from './router.js';
 import { startSchedulerLoop } from './task-scheduler.js';
 import { Channel, NewMessage, RegisteredGroup } from './types.js';
+import { initColdStart } from './discovery/cold-start.js';
 import { logger } from './logger.js';
 
 // Re-export for backwards compatibility during refactor
@@ -491,6 +492,25 @@ async function main(): Promise<void> {
       { err },
       'Gmail channel failed to connect, continuing without it',
     );
+  }
+
+  // Initialize discovery engine cold-start controller
+  try {
+    await initColdStart({
+      sendMessage: async (jid, text) => {
+        const channel = findChannel(channels, jid);
+        if (!channel) throw new Error(`No channel for JID: ${jid}`);
+        await channel.sendMessage(jid, text);
+      },
+      getMainJid: () => {
+        for (const [jid, group] of Object.entries(registeredGroups)) {
+          if (group.folder === MAIN_GROUP_FOLDER) return jid;
+        }
+        return undefined;
+      },
+    });
+  } catch (err) {
+    logger.warn({ err }, 'Discovery cold-start failed, continuing without it');
   }
 
   // Start subsystems (independently of connection handler)

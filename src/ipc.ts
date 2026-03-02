@@ -5,12 +5,14 @@ import { CronExpressionParser } from 'cron-parser';
 
 import {
   DATA_DIR,
+  DISCOVERY_DIR,
   IPC_POLL_INTERVAL,
   MAIN_GROUP_FOLDER,
   TIMEZONE,
 } from './config.js';
 import { AvailableGroup } from './container-runner.js';
 import { createTask, deleteTask, getTaskById, updateTask } from './db.js';
+import { mergeDiscoverySignal, mergeBehavioralSignal } from './discovery/profile.js';
 import { isValidGroupFolder } from './group-folder.js';
 import { logger } from './logger.js';
 import { RegisteredGroup } from './types.js';
@@ -381,6 +383,32 @@ export async function processTaskIpc(
       }
       break;
 
+    case 'discovery_signal': {
+      const signal = {
+        type: data.type as 'discovery_signal',
+        signalType: (data as any).signalType,
+        data: (data as any).data || {},
+        groupFolder: sourceGroup,
+        timestamp: (data as any).timestamp || new Date().toISOString(),
+      };
+      mergeDiscoverySignal(sourceGroup, signal);
+      logger.info({ sourceGroup, signalType: signal.signalType }, 'Discovery signal processed');
+      break;
+    }
+
+    case 'behavioral_signal': {
+      const signal = {
+        type: data.type as 'behavioral_signal',
+        signalType: (data as any).signalType,
+        data: (data as any).data || {},
+        groupFolder: sourceGroup,
+        timestamp: (data as any).timestamp || new Date().toISOString(),
+      };
+      mergeBehavioralSignal(sourceGroup, signal);
+      logger.info({ sourceGroup, signalType: signal.signalType }, 'Behavioral signal processed');
+      break;
+    }
+
     default: {
       // Try google-workspace handler (dynamic import — file is outside src/ rootDir)
       let handled = false;
@@ -402,6 +430,29 @@ export async function processTaskIpc(
       } catch {
         // google-workspace skill not installed — ignore
       }
+
+      // Try discovery-engine handler
+      if (!handled) {
+        try {
+          const dePath = path.join(
+            process.cwd(),
+            '.claude',
+            'skills',
+            'discovery-engine',
+            'host.js',
+          );
+          const { handleDiscoveryIpc } = await import(dePath);
+          handled = await handleDiscoveryIpc(
+            data as Record<string, unknown>,
+            sourceGroup,
+            isMain,
+            DATA_DIR,
+          );
+        } catch {
+          // discovery-engine skill not installed — ignore
+        }
+      }
+
       if (!handled) {
         logger.warn({ type: data.type }, 'Unknown IPC task type');
       }
