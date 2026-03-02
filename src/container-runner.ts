@@ -228,6 +228,9 @@ function buildContainerArgs(
   // Pass host timezone so container's local time matches the user's
   args.push('-e', `TZ=${TIMEZONE}`);
 
+  // Ensure scripts written to /workspace/group can resolve packages from /app/node_modules
+  args.push('-e', 'NODE_PATH=/app/node_modules');
+
   // Run as host user so bind-mounted files are accessible.
   // Skip when running as root (uid 0), as the container's node user (uid 1000),
   // or when getuid is unavailable (native Windows without WSL).
