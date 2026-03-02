@@ -511,7 +511,7 @@ server.tool(
 This information helps build the user's profile so you can proactively help them.`,
   {
     signal_type: z.enum(['workflow', 'pain_point', 'communication', 'decision_input']).describe('Type of discovery'),
-    data: z.record(z.unknown()).describe('Signal data. For workflow: {name, frequency, sources, destinations, steps, estimatedTimeMinutes}. For pain_point: {area, severity, statedEvidence, automationPotential}. For communication: {recipients, frequency, type, format, subjectPattern}. For decision_input: {topic, preference}'),
+    data: z.record(z.string(), z.unknown()).describe('Signal data. For workflow: {name, frequency, sources, destinations, steps, estimatedTimeMinutes}. For pain_point: {area, severity, statedEvidence, automationPotential}. For communication: {recipients, frequency, type, format, subjectPattern}. For decision_input: {topic, preference}'),
   },
   async (args) => {
     writeIpcFile(TASKS_DIR, {
@@ -535,7 +535,7 @@ server.tool(
 • A contradiction between what was stated and what you observe (contradiction)`,
   {
     signal_type: z.enum(['edit', 'response_time', 'pattern_detected', 'contradiction']).describe('Type of behavioral signal'),
-    data: z.record(z.unknown()).describe('Signal data. For edit: {automation, field, userPreference}. For response_time: {automation, medianResponseSeconds, priorityInference}. For pattern_detected: {type, resource, day, occurrences}. For contradiction: {stated, observed, observationPeriodDays}'),
+    data: z.record(z.string(), z.unknown()).describe('Signal data. For edit: {automation, field, userPreference}. For response_time: {automation, medianResponseSeconds, priorityInference}. For pattern_detected: {type, resource, day, occurrences}. For contradiction: {stated, observed, observationPeriodDays}'),
   },
   async (args) => {
     writeIpcFile(TASKS_DIR, {
