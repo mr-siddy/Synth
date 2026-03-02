@@ -65,7 +65,10 @@ export async function initColdStart(deps: ColdStartDeps): Promise<void> {
   }
 
   // If profile already exists, just log current state
-  logger.info({ state: profile.state, sessions: profile.sessionsCompleted }, 'Discovery profile loaded');
+  logger.info(
+    { state: profile.state, sessions: profile.sessionsCompleted },
+    'Discovery profile loaded',
+  );
 
   // Check for state transitions based on profile data
   checkStateTransitions(profile.state, MAIN_GROUP_FOLDER);
@@ -79,7 +82,11 @@ function triggerEnvironmentScan(groupFolder: string): void {
   const ipcTasksDir = path.join(DATA_DIR, 'ipc', groupFolder, 'tasks');
   fs.mkdirSync(ipcTasksDir, { recursive: true });
 
-  const scans = ['discovery_scan_sheets', 'discovery_scan_gmail', 'discovery_scan_calendar'];
+  const scans = [
+    'discovery_scan_sheets',
+    'discovery_scan_gmail',
+    'discovery_scan_calendar',
+  ];
 
   for (const scanType of scans) {
     const requestId = `${scanType}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -88,12 +95,19 @@ function triggerEnvironmentScan(groupFolder: string): void {
 
     // Atomic write
     const tempPath = `${filepath}.tmp`;
-    fs.writeFileSync(tempPath, JSON.stringify({
-      type: scanType,
-      requestId,
-      groupFolder,
-      timestamp: new Date().toISOString(),
-    }, null, 2));
+    fs.writeFileSync(
+      tempPath,
+      JSON.stringify(
+        {
+          type: scanType,
+          requestId,
+          groupFolder,
+          timestamp: new Date().toISOString(),
+        },
+        null,
+        2,
+      ),
+    );
     fs.renameSync(tempPath, filepath);
 
     logger.info({ scanType, requestId }, 'Environment scan triggered');
@@ -104,16 +118,20 @@ function triggerEnvironmentScan(groupFolder: string): void {
  * Check if state transitions should occur based on profile data.
  * Called on startup to resume where we left off.
  */
-function checkStateTransitions(currentState: DiscoveryState, groupFolder: string): void {
+function checkStateTransitions(
+  currentState: DiscoveryState,
+  groupFolder: string,
+): void {
   const profile = getProfile(groupFolder);
   if (!profile) return;
 
   switch (currentState) {
     case 'DISCOVERY_ACTIVE': {
       // Transition to PROPOSAL_READY when enough data collected
-      const hasEnoughWorkflows = profile.workflows.length >= 2 &&
-        profile.workflows.some(w => w.confirmedByUser) &&
-        profile.workflows.some(w => w.confirmedByObservation);
+      const hasEnoughWorkflows =
+        profile.workflows.length >= 2 &&
+        profile.workflows.some((w) => w.confirmedByUser) &&
+        profile.workflows.some((w) => w.confirmedByObservation);
       const hasEnoughSessions = profile.sessionsCompleted >= 2;
 
       if (hasEnoughWorkflows && hasEnoughSessions) {
