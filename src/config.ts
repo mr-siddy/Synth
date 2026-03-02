@@ -65,4 +65,7 @@ export const TIMEZONE =
 
 // Discovery Engine
 export const DISCOVERY_DIR = path.resolve(DATA_DIR, 'discovery');
-export const DISCOVERY_SCAN_INTERVAL = parseInt(process.env.DISCOVERY_SCAN_INTERVAL || '86400000', 10); // 24h default
+export const DISCOVERY_SCAN_INTERVAL = parseInt(
+  process.env.DISCOVERY_SCAN_INTERVAL || '86400000',
+  10,
+); // 24h default

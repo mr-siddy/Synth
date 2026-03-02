@@ -157,7 +157,13 @@ export interface BehavioralModel {
   lastUpdated: string;
 }
 
-export type AutomationStage = 'discovered' | 'proposed' | 'dry_run' | 'supervised' | 'autonomous' | 'silent';
+export type AutomationStage =
+  | 'discovered'
+  | 'proposed'
+  | 'dry_run'
+  | 'supervised'
+  | 'autonomous'
+  | 'silent';
 
 export interface AutomationProposal {
   id: string;
@@ -171,8 +177,18 @@ export interface AutomationProposal {
   schedule?: string;
   proposedAt: string;
   acceptedAt?: string;
-  promotions: Array<{ from: AutomationStage; to: AutomationStage; at: string; reason: string }>;
-  runHistory: Array<{ at: string; success: boolean; userEdited: boolean; responseTimeSeconds?: number }>;
+  promotions: Array<{
+    from: AutomationStage;
+    to: AutomationStage;
+    at: string;
+    reason: string;
+  }>;
+  runHistory: Array<{
+    at: string;
+    success: boolean;
+    userEdited: boolean;
+    responseTimeSeconds?: number;
+  }>;
 }
 
 export interface DiscoverySignal {
