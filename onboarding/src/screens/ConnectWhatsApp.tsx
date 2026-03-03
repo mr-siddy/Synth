@@ -74,7 +74,7 @@ export default function ConnectWhatsApp({
 
   if (status === 'connected') {
     return (
-      <Layout step={2}>
+      <Layout step={3}>
         <div style={{ color: 'var(--success)', fontSize: '3rem', marginBottom: 16 }}>
           ✓
         </div>
@@ -84,7 +84,7 @@ export default function ConnectWhatsApp({
   }
 
   return (
-    <Layout step={2}>
+    <Layout step={3}>
       <div className="screen-enter screen-active">
         <h1 style={{ fontSize: '1.8rem', marginBottom: 12 }}>
           Connect WhatsApp

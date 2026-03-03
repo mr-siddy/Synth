@@ -21,7 +21,7 @@ export default function Complete({ onLogout, messenger }: CompleteProps) {
   };
 
   return (
-    <Layout step={3}>
+    <Layout step="complete">
       <div className="screen-enter screen-active" style={{ paddingTop: 40 }}>
         <div
           style={{

@@ -2,8 +2,14 @@ import { ReactNode } from 'react';
 import StepIndicator from './StepIndicator';
 
 interface LayoutProps {
-  step: number;
+  step: number | string;
   children: ReactNode;
+}
+
+function stepToNumber(step: number | string): number {
+  if (step === 'complete') return 4;
+  if (step === '3b') return 3;
+  return typeof step === 'string' ? parseInt(step, 10) : step;
 }
 
 export default function Layout({ step, children }: LayoutProps) {
@@ -33,7 +39,7 @@ export default function Layout({ step, children }: LayoutProps) {
         >
           NANOCLAW
         </div>
-        <StepIndicator current={step} total={3} />
+        <StepIndicator current={stepToNumber(step)} total={4} />
       </header>
 
       <main
