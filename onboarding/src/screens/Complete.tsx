@@ -1,6 +1,25 @@
+import { useState } from 'react';
 import Layout from '../components/Layout';
 
-export default function Complete() {
+interface CompleteProps {
+  onLogout?: () => void;
+  messenger?: 'whatsapp' | 'telegram' | null;
+}
+
+export default function Complete({ onLogout, messenger }: CompleteProps) {
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch('/api/reset', { method: 'POST' });
+    } catch {
+      // Server exits after reset, so connection error is expected
+    }
+    // Always reset frontend state — server restarts after flushing data
+    if (onLogout) onLogout();
+  };
+
   return (
     <Layout step={3}>
       <div className="screen-enter screen-active" style={{ paddingTop: 40 }}>
@@ -34,23 +53,43 @@ export default function Complete() {
           close this page.
         </p>
 
-        <a
-          href="https://wa.me"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: 'inline-block',
-            padding: '14px 32px',
-            background: 'var(--accent)',
-            color: '#000',
-            borderRadius: 8,
-            fontSize: '1rem',
-            fontWeight: 600,
-            textDecoration: 'none',
-          }}
-        >
-          Open WhatsApp
-        </a>
+        <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
+          <a
+            href={messenger === 'telegram' ? 'https://t.me/SynthBot' : 'https://wa.me'}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline-block',
+              padding: '14px 32px',
+              background: 'var(--accent)',
+              color: '#000',
+              borderRadius: 8,
+              fontSize: '1rem',
+              fontWeight: 600,
+              textDecoration: 'none',
+            }}
+          >
+            {messenger === 'telegram' ? 'Open Telegram' : 'Open WhatsApp'}
+          </a>
+
+          <button
+            onClick={handleLogout}
+            disabled={loggingOut}
+            style={{
+              padding: '14px 32px',
+              background: 'transparent',
+              color: 'var(--text-secondary)',
+              border: '1px solid var(--border)',
+              borderRadius: 8,
+              fontSize: '1rem',
+              fontWeight: 500,
+              cursor: loggingOut ? 'not-allowed' : 'pointer',
+              opacity: loggingOut ? 0.5 : 1,
+            }}
+          >
+            {loggingOut ? 'Logging out...' : 'Logout & Reset'}
+          </button>
+        </div>
 
         <style>{`
           @keyframes glow-pulse {

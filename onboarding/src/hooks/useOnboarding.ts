@@ -7,9 +7,10 @@ export interface Group {
 }
 
 export interface OnboardingState {
-  step: 1 | 2 | 3 | 'complete';
+  step: 1 | 2 | 3 | '3b' | 'complete';
+  messenger: 'whatsapp' | 'telegram' | null;
   googleConnected: boolean;
-  whatsappConnected: boolean;
+  messengerConnected: boolean;
   groups: Group[];
   error: string | null;
   loading: boolean;
@@ -18,27 +19,32 @@ export interface OnboardingState {
 export function useOnboarding() {
   const [state, setState] = useState<OnboardingState>({
     step: 1,
+    messenger: null,
     googleConnected: false,
-    whatsappConnected: false,
+    messengerConnected: false,
     groups: [],
     error: null,
     loading: true,
   });
 
-  // Check auth status on mount to resume interrupted onboarding
   useEffect(() => {
-    fetch('/api/auth/status')
+    const sessionToken = sessionStorage.getItem('sessionToken') || '';
+    fetch('/api/auth/status', {
+      headers: { 'X-Session-Token': sessionToken },
+    })
       .then((res) => res.json())
       .then((data) => {
         let step: OnboardingState['step'] = 1;
-        if (data.google && data.whatsapp) step = 3;
+        if (data.google && data.messengerConnected) step = 'complete';
+        else if (data.google && data.messenger) step = 3;
         else if (data.google) step = 2;
 
         setState((s) => ({
           ...s,
           step,
           googleConnected: !!data.google,
-          whatsappConnected: !!data.whatsapp,
+          messenger: data.messenger || null,
+          messengerConnected: !!data.messengerConnected,
           loading: false,
         }));
       })
@@ -47,12 +53,20 @@ export function useOnboarding() {
       });
   }, []);
 
-  const setGoogleConnected = useCallback(() => {
+  const setGoogleConnected = useCallback((sessionToken: string) => {
+    sessionStorage.setItem('sessionToken', sessionToken);
     setState((s) => ({ ...s, googleConnected: true, step: 2, error: null }));
   }, []);
 
-  const setWhatsAppConnected = useCallback(() => {
-    setState((s) => ({ ...s, whatsappConnected: true, step: 3, error: null }));
+  const setMessenger = useCallback((messenger: 'whatsapp' | 'telegram') => {
+    setState((s) => ({ ...s, messenger, step: 3, error: null }));
+  }, []);
+
+  const setMessengerConnected = useCallback(() => {
+    setState((s) => {
+      const nextStep = s.messenger === 'whatsapp' ? '3b' as const : 'complete' as const;
+      return { ...s, messengerConnected: true, step: nextStep, error: null };
+    });
   }, []);
 
   const setGroups = useCallback((groups: Group[]) => {
@@ -67,12 +81,27 @@ export function useOnboarding() {
     setState((s) => ({ ...s, error }));
   }, []);
 
+  const resetAll = useCallback(() => {
+    sessionStorage.removeItem('sessionToken');
+    setState({
+      step: 1,
+      messenger: null,
+      googleConnected: false,
+      messengerConnected: false,
+      groups: [],
+      error: null,
+      loading: false,
+    });
+  }, []);
+
   return {
     ...state,
     setGoogleConnected,
-    setWhatsAppConnected,
+    setMessenger,
+    setMessengerConnected,
     setGroups,
     setComplete,
     setError,
+    resetAll,
   };
 }

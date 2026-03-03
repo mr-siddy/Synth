@@ -3,7 +3,7 @@ import Layout from '../components/Layout';
 import ErrorBanner from '../components/ErrorBanner';
 
 interface GoogleSignInProps {
-  onConnected: () => void;
+  onConnected: (sessionToken: string) => void;
   alreadyConnected: boolean;
   error: string | null;
   onError: (error: string | null) => void;
@@ -28,7 +28,7 @@ export default function GoogleSignIn({
           Your Google account is already linked.
         </p>
         <button
-          onClick={onConnected}
+          onClick={() => onConnected(sessionStorage.getItem('sessionToken') || '')}
           style={{
             background: 'var(--accent)',
             color: '#000',

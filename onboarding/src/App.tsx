@@ -8,7 +8,9 @@ import {
 import { useEffect } from 'react';
 import { useOnboarding } from './hooks/useOnboarding';
 import GoogleSignIn from './screens/GoogleSignIn';
+import PickMessenger from './screens/PickMessenger';
 import ConnectWhatsApp from './screens/ConnectWhatsApp';
+import ConnectTelegram from './screens/ConnectTelegram';
 import PickGroup from './screens/PickGroup';
 import Complete from './screens/Complete';
 
@@ -16,7 +18,7 @@ function OAuthCallback({
   onSuccess,
   onError,
 }: {
-  onSuccess: () => void;
+  onSuccess: (sessionToken: string) => void;
   onError: (msg: string) => void;
 }) {
   const [params] = useSearchParams();
@@ -33,8 +35,8 @@ function OAuthCallback({
     fetch(`/api/auth/google/callback?code=${encodeURIComponent(code)}`)
       .then((res) => res.json())
       .then((data) => {
-        if (data.success) {
-          onSuccess();
+        if (data.success && data.sessionToken) {
+          onSuccess(data.sessionToken);
         } else {
           onError(data.error || 'OAuth failed');
         }
@@ -89,16 +91,18 @@ function AppRoutes() {
 function OnboardingFlow(props: ReturnType<typeof useOnboarding>) {
   const {
     step,
+    messenger,
     googleConnected,
-    whatsappConnected,
     groups,
     error,
     loading,
     setGoogleConnected,
-    setWhatsAppConnected,
+    setMessenger,
+    setMessengerConnected,
     setGroups,
     setComplete,
     setError,
+    resetAll,
   } = props;
 
   if (loading) {
@@ -128,14 +132,31 @@ function OnboardingFlow(props: ReturnType<typeof useOnboarding>) {
       );
     case 2:
       return (
-        <ConnectWhatsApp
-          onConnected={setWhatsAppConnected}
-          alreadyConnected={whatsappConnected}
+        <PickMessenger
+          onSelected={setMessenger}
           error={error}
           onError={setError}
         />
       );
     case 3:
+      if (messenger === 'telegram') {
+        return (
+          <ConnectTelegram
+            onConnected={setMessengerConnected}
+            error={error}
+            onError={setError}
+          />
+        );
+      }
+      return (
+        <ConnectWhatsApp
+          onConnected={setMessengerConnected}
+          alreadyConnected={false}
+          error={error}
+          onError={setError}
+        />
+      );
+    case '3b':
       return (
         <PickGroup
           groups={groups}
@@ -146,6 +167,6 @@ function OnboardingFlow(props: ReturnType<typeof useOnboarding>) {
         />
       );
     case 'complete':
-      return <Complete />;
+      return <Complete onLogout={resetAll} messenger={messenger} />;
   }
 }
