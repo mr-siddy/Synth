@@ -24,6 +24,9 @@ const API_PORT = parseInt(process.env.API_PORT || '3001', 10);
 export interface ApiDeps {
   getWhatsAppStatus?: () => boolean;
   registerGroup?: (jid: string, group: RegisteredGroup) => void;
+  fetchGroups?: () => Promise<
+    Array<{ jid: string; name: string; participantCount: number }>
+  >;
 }
 
 export function startApi(deps: ApiDeps): http.Server {
@@ -127,72 +130,11 @@ export function startApi(deps: ApiDeps): http.Server {
 
   app.get('/api/groups', async (_req, res) => {
     try {
-      const authDir = path.join(process.cwd(), 'store', 'auth');
-      const { state, saveCreds } = await useMultiFileAuthState(authDir);
-
-      if (!state.creds.me?.id) {
-        res.status(400).json({ error: 'WhatsApp not authenticated yet' });
+      if (!deps.fetchGroups) {
+        res.status(500).json({ error: 'Groups fetcher not available' });
         return;
       }
-
-      const waLogger = pino({ level: 'warn' });
-      const { version } = await fetchLatestWaWebVersion({}).catch(() => ({
-        version: undefined,
-      }));
-      const sock = makeWASocket({
-        version,
-        auth: {
-          creds: state.creds,
-          keys: makeCacheableSignalKeyStore(state.keys, waLogger),
-        },
-        printQRInTerminal: false,
-        logger: waLogger,
-        browser: Browsers.macOS('Chrome'),
-      });
-
-      sock.ev.on('creds.update', saveCreds);
-
-      const groups = await new Promise<
-        Array<{ jid: string; name: string; participantCount: number }>
-      >((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          try {
-            sock.end(undefined);
-          } catch {}
-          reject(new Error('Connection timeout'));
-        }, 30000);
-
-        sock.ev.on('connection.update', async (update) => {
-          if (update.connection === 'open') {
-            clearTimeout(timeout);
-            try {
-              const allGroups = await sock.groupFetchAllParticipating();
-              const result = Object.entries(allGroups).map(([jid, meta]) => ({
-                jid,
-                name: meta.subject || jid,
-                participantCount: meta.participants?.length || 0,
-              }));
-              resolve(result);
-            } catch (err) {
-              reject(err);
-            } finally {
-              setTimeout(() => {
-                try {
-                  sock.end(undefined);
-                } catch {}
-              }, 1000);
-            }
-          }
-          if (update.connection === 'close') {
-            clearTimeout(timeout);
-            try {
-              sock.end(undefined);
-            } catch {}
-            reject(new Error('Connection closed'));
-          }
-        });
-      });
-
+      const groups = await deps.fetchGroups();
       res.json({ groups });
     } catch (err: unknown) {
       logger.error({ err }, 'Failed to fetch WhatsApp groups');
@@ -200,6 +142,16 @@ export function startApi(deps: ApiDeps): http.Server {
         err instanceof Error ? err.message : 'Failed to fetch groups';
       res.status(500).json({ error: message });
     }
+  });
+
+  // --- Reset (for testing) ---
+
+  app.post('/api/reset', (_req, res) => {
+    logger.info('Onboarding reset requested');
+    res.json({ success: true, message: 'Reset complete. NanoClaw will restart.' });
+    setTimeout(() => {
+      process.exit(0);
+    }, 500);
   });
 
   // --- Setup Complete ---

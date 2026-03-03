@@ -470,6 +470,17 @@ async function main(): Promise<void> {
   startApi({
     getWhatsAppStatus: () => whatsapp?.isConnected?.() ?? false,
     registerGroup,
+    fetchGroups: async () => {
+      // Sync fresh metadata first if WhatsApp is connected
+      if (whatsapp?.isConnected?.()) {
+        await whatsapp.syncGroupMetadata(true);
+      }
+      return getAvailableGroups().map((g) => ({
+        jid: g.jid,
+        name: g.name,
+        participantCount: 0,
+      }));
+    },
   });
 
   // Channel callbacks (shared by all channels)
