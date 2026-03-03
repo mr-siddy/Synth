@@ -1,0 +1,13 @@
+export const GATEWAY_PORT = parseInt(process.env.GATEWAY_PORT || '4000', 10);
+export const FRONTEND_PORT = parseInt(process.env.FRONTEND_PORT || '5174', 10);
+export const FRONTEND_ORIGIN = `http://localhost:${FRONTEND_PORT}`;
+
+export const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
+export const NANOCLAW_IMAGE = process.env.NANOCLAW_IMAGE || 'nanoclaw:latest';
+
+export const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+export const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
+
+export const LINK_TOKEN_EXPIRY_MINUTES = 10;
+export const CONTAINER_PORT_START = 3001;
+export const HEALTH_CHECK_INTERVAL_MS = 30_000;
