@@ -1,7 +1,8 @@
 import { GATEWAY_PORT } from './config.js';
-import { initDatabase } from './db.js';
+import { initDatabase, getUserByTelegramId } from './db.js';
 import { startApi } from './api.js';
-import { startBot } from './bot.js';
+import { startBot, setOnMessageCallback } from './bot.js';
+import { forwardToContainer } from './router.js';
 
 async function main(): Promise<void> {
   console.log(`Gateway starting on port ${GATEWAY_PORT}...`);
@@ -14,6 +15,16 @@ async function main(): Promise<void> {
     console.warn('Telegram bot failed to start:', err);
     console.warn('Telegram onboarding will not be available');
   }
+
+  // Wire Telegram message forwarding
+  setOnMessageCallback((_userId, telegramUserId, text) => {
+    const user = getUserByTelegramId(telegramUserId);
+    if (user) {
+      forwardToContainer(user, text).catch((err) => {
+        console.error('Failed to forward message:', err);
+      });
+    }
+  });
 
   console.log('Gateway ready');
 }

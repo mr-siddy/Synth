@@ -17,8 +17,11 @@ import {
   getUserById,
   updateUser,
   createLinkToken,
+  deleteUser,
 } from './db.js';
 import { setOnLinkedCallback } from './bot.js';
+import { forwardToTelegram } from './router.js';
+import { startContainer, stopContainer } from './containers.js';
 
 // Session tracking: map session tokens to user IDs
 export const sessions = new Map<string, string>();
@@ -149,6 +152,86 @@ export function startApi(): http.Server {
     const expiresAt = new Date(Date.now() + LINK_TOKEN_EXPIRY_MINUTES * 60 * 1000).toISOString();
     createLinkToken(token, userId, expiresAt);
     res.json({ url: `https://t.me/SynthBot?start=${token}` });
+  });
+
+  // --- Outbound: containers POST here to send messages to users ---
+
+  app.post('/api/outbound', async (req, res) => {
+    const { userId, text } = req.body;
+    if (!userId || !text) {
+      res.status(400).json({ error: 'Missing userId or text' });
+      return;
+    }
+    try {
+      await forwardToTelegram(userId, text);
+      res.json({ success: true });
+    } catch (err) {
+      console.error('Outbound failed:', err);
+      res.status(500).json({ error: 'Failed to send message' });
+    }
+  });
+
+  // --- Setup Complete ---
+
+  app.post('/api/onboarding/complete', async (req, res) => {
+    const sessionToken = req.headers['x-session-token'] as string;
+    const userId = sessionToken ? sessions.get(sessionToken) : undefined;
+    if (!userId) {
+      res.status(401).json({ error: 'Not authenticated' });
+      return;
+    }
+    const user = getUserById(userId);
+    if (!user) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+
+    const { groupJid, groupName } = req.body;
+
+    try {
+      if (!user.container_id) {
+        await startContainer(
+          userId,
+          user.messenger!,
+          user.google_access_token,
+          user.google_refresh_token,
+        );
+      }
+
+      if (user.messenger === 'whatsapp' && groupJid) {
+        const updated = getUserById(userId)!;
+        await fetch(`http://localhost:${updated.container_port}/api/setup/complete`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ groupJid, groupName }),
+        });
+      }
+
+      res.json({ success: true });
+    } catch (err) {
+      console.error('Setup complete failed:', err);
+      res.status(500).json({ error: 'Failed to complete setup' });
+    }
+  });
+
+  // --- Reset ---
+
+  app.post('/api/reset', async (req, res) => {
+    const sessionToken = req.headers['x-session-token'] as string;
+    const userId = sessionToken ? sessions.get(sessionToken) : undefined;
+    if (!userId) {
+      res.status(401).json({ error: 'Not authenticated' });
+      return;
+    }
+    try {
+      await stopContainer(userId);
+      deleteUser(userId);
+      sessions.delete(sessionToken);
+      res.json({ success: true });
+    } catch (err) {
+      console.error('Reset failed:', err);
+      res.status(500).json({ error: 'Reset failed' });
+    }
   });
 
   const server = http.createServer(app);
