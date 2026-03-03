@@ -8,6 +8,7 @@ import {
   POLL_INTERVAL,
   TRIGGER_PATTERN,
 } from './config.js';
+import { GatewayChannel } from './channels/gateway-channel.js';
 import { GmailChannel } from './channels/gmail.js';
 import { WhatsAppChannel } from './channels/whatsapp.js';
 import {
@@ -22,6 +23,7 @@ import {
 } from './container-runtime.js';
 import {
   getAllChats,
+  clearRegisteredGroups,
   getAllRegisteredGroups,
   getAllSessions,
   getAllTasks,
@@ -54,7 +56,8 @@ let registeredGroups: Record<string, RegisteredGroup> = {};
 let lastAgentTimestamp: Record<string, string> = {};
 let messageLoopRunning = false;
 
-let whatsapp: WhatsAppChannel;
+const messenger = process.env.MESSENGER || 'whatsapp';
+let whatsapp: WhatsAppChannel | undefined;
 const channels: Channel[] = [];
 const queue = new GroupQueue();
 
@@ -470,6 +473,11 @@ async function main(): Promise<void> {
   startApi({
     getWhatsAppStatus: () => whatsapp?.isConnected?.() ?? false,
     registerGroup,
+    hasMainGroup: () => {
+      return Object.values(registeredGroups).some(
+        (g) => g.folder === MAIN_GROUP_FOLDER,
+      );
+    },
     fetchGroups: async () => {
       // Sync fresh metadata first if WhatsApp is connected
       if (whatsapp?.isConnected?.()) {
@@ -481,6 +489,7 @@ async function main(): Promise<void> {
         participantCount: 0,
       }));
     },
+    clearRegisteredGroups,
   });
 
   // Channel callbacks (shared by all channels)
@@ -497,18 +506,25 @@ async function main(): Promise<void> {
   };
 
   // Create and connect channels
-  whatsapp = new WhatsAppChannel(channelOpts);
-  channels.push(whatsapp);
-  try {
-    await whatsapp.connect();
-  } catch (err: unknown) {
-    if (err instanceof Error && err.message === 'whatsapp_auth_required') {
-      logger.info(
-        'WhatsApp not authenticated — onboarding API will handle auth',
-      );
-    } else {
-      throw err;
+  if (messenger === 'whatsapp') {
+    whatsapp = new WhatsAppChannel(channelOpts);
+    channels.push(whatsapp);
+    try {
+      await whatsapp.connect();
+    } catch (err: unknown) {
+      if (err instanceof Error && err.message === 'whatsapp_auth_required') {
+        logger.info(
+          'WhatsApp not authenticated — onboarding API will handle auth',
+        );
+      } else {
+        throw err;
+      }
     }
+  } else if (messenger === 'telegram') {
+    const gateway = new GatewayChannel(channelOpts);
+    channels.push(gateway);
+    await gateway.connect();
+    logger.info('GatewayChannel (Telegram) connected');
   }
 
   const gmail = new GmailChannel(channelOpts);
