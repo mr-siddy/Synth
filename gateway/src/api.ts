@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import http from 'http';
+import { WebSocket, WebSocketServer } from 'ws';
 import { google } from 'googleapis';
 import { v4 as uuidv4 } from 'uuid';
 import {
@@ -17,6 +18,7 @@ import {
   updateUser,
   createLinkToken,
 } from './db.js';
+import { setOnLinkedCallback } from './bot.js';
 
 // Session tracking: map session tokens to user IDs
 export const sessions = new Map<string, string>();
@@ -150,6 +152,44 @@ export function startApi(): http.Server {
   });
 
   const server = http.createServer(app);
+
+  // --- Telegram Linking WebSocket ---
+
+  const telegramWss = new WebSocketServer({ noServer: true });
+  const pendingLinks = new Map<string, WebSocket>();
+
+  server.on('upgrade', (request, socket, head) => {
+    const url = new URL(request.url!, `http://${request.headers.host}`);
+    if (url.pathname === '/api/onboarding/telegram/status') {
+      telegramWss.handleUpgrade(request, socket, head, (ws) => {
+        telegramWss.emit('connection', ws, request);
+      });
+    } else {
+      socket.destroy();
+    }
+  });
+
+  telegramWss.on('connection', (ws, req) => {
+    const url = new URL(req.url!, `http://${req.headers.host}`);
+    const sessionToken = url.searchParams.get('session');
+    const userId = sessionToken ? sessions.get(sessionToken) : undefined;
+    if (!userId) {
+      ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
+      ws.close();
+      return;
+    }
+    pendingLinks.set(userId, ws);
+    ws.on('close', () => pendingLinks.delete(userId));
+  });
+
+  setOnLinkedCallback((userId, telegramUserId) => {
+    const ws = pendingLinks.get(userId);
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'linked', telegramUserId }));
+      ws.close();
+      pendingLinks.delete(userId);
+    }
+  });
 
   server.listen(GATEWAY_PORT, () => {
     console.log(`Gateway API listening on port ${GATEWAY_PORT}`);
