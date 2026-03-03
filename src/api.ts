@@ -104,11 +104,22 @@ export function startApi(deps: ApiDeps): http.Server {
     }
   });
 
-  app.get('/api/auth/status', (_req, res) => {
+  app.get('/api/auth/status', async (_req, res) => {
     const env = readEnvFile(['GOOGLE_REFRESH_TOKEN']);
+    // Check WhatsApp auth from saved credentials (not just live connection)
+    let whatsappAuthed = deps.getWhatsAppStatus?.() ?? false;
+    if (!whatsappAuthed) {
+      try {
+        const authDir = path.join(process.cwd(), 'store', 'auth');
+        const { state } = await useMultiFileAuthState(authDir);
+        whatsappAuthed = !!state.creds.me?.id;
+      } catch {
+        // Ignore
+      }
+    }
     res.json({
       google: !!env.GOOGLE_REFRESH_TOKEN,
-      whatsapp: deps.getWhatsAppStatus?.() ?? false,
+      whatsapp: whatsappAuthed,
     });
   });
 
@@ -119,10 +130,8 @@ export function startApi(deps: ApiDeps): http.Server {
       const authDir = path.join(process.cwd(), 'store', 'auth');
       const { state, saveCreds } = await useMultiFileAuthState(authDir);
 
-      if (!state.creds.registered) {
-        res
-          .status(400)
-          .json({ error: 'WhatsApp not authenticated yet' });
+      if (!state.creds.me?.id) {
+        res.status(400).json({ error: 'WhatsApp not authenticated yet' });
         return;
       }
 
@@ -158,13 +167,11 @@ export function startApi(deps: ApiDeps): http.Server {
             clearTimeout(timeout);
             try {
               const allGroups = await sock.groupFetchAllParticipating();
-              const result = Object.entries(allGroups).map(
-                ([jid, meta]) => ({
-                  jid,
-                  name: meta.subject || jid,
-                  participantCount: meta.participants?.length || 0,
-                }),
-              );
+              const result = Object.entries(allGroups).map(([jid, meta]) => ({
+                jid,
+                name: meta.subject || jid,
+                participantCount: meta.participants?.length || 0,
+              }));
               resolve(result);
             } catch (err) {
               reject(err);
@@ -226,8 +233,7 @@ export function startApi(deps: ApiDeps): http.Server {
       }, 1000);
     } catch (err: unknown) {
       logger.error({ err }, 'Setup complete failed');
-      const message =
-        err instanceof Error ? err.message : 'Setup failed';
+      const message = err instanceof Error ? err.message : 'Setup failed';
       res.status(500).json({ error: message });
     }
   });
@@ -251,6 +257,14 @@ export function startApi(deps: ApiDeps): http.Server {
   });
 
   wss.on('connection', (ws) => {
+    // Clear stale references
+    if (
+      activeQrClient &&
+      activeQrClient.readyState !== WebSocket.OPEN &&
+      activeQrClient.readyState !== WebSocket.CONNECTING
+    ) {
+      activeQrClient = null;
+    }
     if (activeQrClient) {
       ws.send(
         JSON.stringify({
@@ -283,8 +297,8 @@ export function startApi(deps: ApiDeps): http.Server {
 
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
 
-    // If already authenticated, skip QR
-    if (state.creds.registered) {
+    // If already authenticated, skip QR (check me.id since registered may be false)
+    if (state.creds.me?.id) {
       ws.send(JSON.stringify({ type: 'connected' }));
       ws.close();
       activeQrClient = null;
@@ -346,9 +360,7 @@ export function startApi(deps: ApiDeps): http.Server {
         )?.output?.statusCode;
         if (reason === DisconnectReason.loggedOut) {
           if (ws.readyState === WebSocket.OPEN) {
-            ws.send(
-              JSON.stringify({ type: 'error', message: 'Logged out' }),
-            );
+            ws.send(JSON.stringify({ type: 'error', message: 'Logged out' }));
             ws.close();
           }
           cleanup();
