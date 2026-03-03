@@ -1,11 +1,11 @@
 import { GATEWAY_PORT } from './config.js';
 import { initDatabase } from './db.js';
+import { startApi } from './api.js';
 
 async function main(): Promise<void> {
   console.log(`Gateway starting on port ${GATEWAY_PORT}...`);
   initDatabase();
-  console.log('Database initialized');
-  // TODO: api, bot, container manager
+  startApi();
   console.log('Gateway ready');
 }
 

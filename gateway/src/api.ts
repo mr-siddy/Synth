@@ -1,0 +1,159 @@
+import express from 'express';
+import cors from 'cors';
+import http from 'http';
+import { google } from 'googleapis';
+import { v4 as uuidv4 } from 'uuid';
+import {
+  FRONTEND_ORIGIN,
+  GATEWAY_PORT,
+  GOOGLE_CLIENT_ID,
+  GOOGLE_CLIENT_SECRET,
+  LINK_TOKEN_EXPIRY_MINUTES,
+} from './config.js';
+import {
+  createUser,
+  getUserByEmail,
+  getUserById,
+  updateUser,
+  createLinkToken,
+} from './db.js';
+
+// Session tracking: map session tokens to user IDs
+export const sessions = new Map<string, string>();
+
+export function startApi(): http.Server {
+  const app = express();
+  app.use(express.json());
+  app.use(cors({ origin: FRONTEND_ORIGIN, methods: ['GET', 'POST', 'OPTIONS'] }));
+
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  // --- Google OAuth ---
+
+  app.get('/api/auth/google/url', (_req, res) => {
+    if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
+      res.status(500).json({ error: 'Google OAuth not configured' });
+      return;
+    }
+    const oauth2 = new google.auth.OAuth2(
+      GOOGLE_CLIENT_ID,
+      GOOGLE_CLIENT_SECRET,
+      `${FRONTEND_ORIGIN}/callback`,
+    );
+    const url = oauth2.generateAuthUrl({
+      access_type: 'offline',
+      prompt: 'consent',
+      scope: [
+        'https://www.googleapis.com/auth/userinfo.email',
+        'https://www.googleapis.com/auth/gmail.modify',
+        'https://www.googleapis.com/auth/drive.readonly',
+        'https://www.googleapis.com/auth/calendar.readonly',
+        'https://www.googleapis.com/auth/spreadsheets.readonly',
+      ],
+    });
+    res.json({ url });
+  });
+
+  app.get('/api/auth/google/callback', async (req, res) => {
+    const code = req.query.code as string;
+    if (!code) {
+      res.status(400).json({ error: 'Missing authorization code' });
+      return;
+    }
+    const oauth2 = new google.auth.OAuth2(
+      GOOGLE_CLIENT_ID,
+      GOOGLE_CLIENT_SECRET,
+      `${FRONTEND_ORIGIN}/callback`,
+    );
+    try {
+      const { tokens } = await oauth2.getToken(code);
+      oauth2.setCredentials(tokens);
+
+      const people = google.oauth2({ version: 'v2', auth: oauth2 });
+      const { data } = await people.userinfo.get();
+      const email = data.email!;
+
+      let user = getUserByEmail(email);
+      if (!user) {
+        const userId = uuidv4();
+        createUser(userId, email);
+        user = getUserById(userId);
+      }
+
+      updateUser(user!.id, {
+        google_access_token: tokens.access_token || null,
+        google_refresh_token: tokens.refresh_token || null,
+      });
+
+      const sessionToken = uuidv4();
+      sessions.set(sessionToken, user!.id);
+
+      res.json({ success: true, sessionToken });
+    } catch (err) {
+      console.error('Google OAuth failed:', err);
+      res.status(500).json({ error: 'Token exchange failed' });
+    }
+  });
+
+  app.get('/api/auth/status', (req, res) => {
+    const sessionToken = req.headers['x-session-token'] as string;
+    const userId = sessionToken ? sessions.get(sessionToken) : undefined;
+    if (!userId) {
+      res.json({ google: false, messenger: null, messengerConnected: false });
+      return;
+    }
+    const user = getUserById(userId);
+    if (!user) {
+      res.json({ google: false, messenger: null, messengerConnected: false });
+      return;
+    }
+    res.json({
+      google: !!user.google_refresh_token,
+      messenger: user.messenger,
+      messengerConnected: !!user.telegram_user_id || user.status === 'active',
+    });
+  });
+
+  // --- Messenger Selection ---
+
+  app.post('/api/onboarding/messenger', (req, res) => {
+    const sessionToken = req.headers['x-session-token'] as string;
+    const userId = sessionToken ? sessions.get(sessionToken) : undefined;
+    if (!userId) {
+      res.status(401).json({ error: 'Not authenticated' });
+      return;
+    }
+    const { messenger } = req.body;
+    if (messenger !== 'whatsapp' && messenger !== 'telegram') {
+      res.status(400).json({ error: 'Invalid messenger. Must be "whatsapp" or "telegram"' });
+      return;
+    }
+    updateUser(userId, { messenger });
+    res.json({ success: true });
+  });
+
+  // --- Telegram Link ---
+
+  app.get('/api/onboarding/telegram/link', (req, res) => {
+    const sessionToken = req.headers['x-session-token'] as string;
+    const userId = sessionToken ? sessions.get(sessionToken) : undefined;
+    if (!userId) {
+      res.status(401).json({ error: 'Not authenticated' });
+      return;
+    }
+    const token = uuidv4();
+    const expiresAt = new Date(Date.now() + LINK_TOKEN_EXPIRY_MINUTES * 60 * 1000).toISOString();
+    createLinkToken(token, userId, expiresAt);
+    res.json({ url: `https://t.me/SynthBot?start=${token}` });
+  });
+
+  const server = http.createServer(app);
+
+  server.listen(GATEWAY_PORT, () => {
+    console.log(`Gateway API listening on port ${GATEWAY_PORT}`);
+  });
+
+  return server;
+}
