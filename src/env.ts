@@ -40,3 +40,37 @@ export function readEnvFile(keys: string[]): Record<string, string> {
 
   return result;
 }
+
+/**
+ * Write or update a single key=value pair in the .env file.
+ * Creates the file if it doesn't exist. Preserves existing content.
+ */
+export function writeEnvValue(key: string, value: string): void {
+  const envFile = path.join(process.cwd(), '.env');
+  let lines: string[] = [];
+  try {
+    lines = fs.readFileSync(envFile, 'utf-8').split('\n');
+  } catch {
+    // File doesn't exist yet
+  }
+
+  let found = false;
+  const updated = lines.map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) return line;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx === -1) return line;
+    const lineKey = trimmed.slice(0, eqIdx).trim();
+    if (lineKey === key) {
+      found = true;
+      return `${key}=${value}`;
+    }
+    return line;
+  });
+
+  if (!found) {
+    updated.push(`${key}=${value}`);
+  }
+
+  fs.writeFileSync(envFile, updated.join('\n'));
+}

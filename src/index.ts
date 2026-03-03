@@ -41,6 +41,7 @@ import { startIpcWatcher } from './ipc.js';
 import { findChannel, formatMessages, formatOutbound } from './router.js';
 import { startSchedulerLoop } from './task-scheduler.js';
 import { Channel, NewMessage, RegisteredGroup } from './types.js';
+import { startApi } from './api.js';
 import { initColdStart } from './discovery/cold-start.js';
 import { logger } from './logger.js';
 
@@ -465,6 +466,12 @@ async function main(): Promise<void> {
   process.on('SIGTERM', () => shutdown('SIGTERM'));
   process.on('SIGINT', () => shutdown('SIGINT'));
 
+  // Start onboarding API (before WhatsApp connect so it can serve QR during first setup)
+  startApi({
+    getWhatsAppStatus: () => whatsapp?.isConnected?.() ?? false,
+    registerGroup,
+  });
+
   // Channel callbacks (shared by all channels)
   const channelOpts = {
     onMessage: (_chatJid: string, msg: NewMessage) => storeMessage(msg),
@@ -481,7 +488,17 @@ async function main(): Promise<void> {
   // Create and connect channels
   whatsapp = new WhatsAppChannel(channelOpts);
   channels.push(whatsapp);
-  await whatsapp.connect();
+  try {
+    await whatsapp.connect();
+  } catch (err: unknown) {
+    if (err instanceof Error && err.message === 'whatsapp_auth_required') {
+      logger.info(
+        'WhatsApp not authenticated — onboarding API will handle auth',
+      );
+    } else {
+      throw err;
+    }
+  }
 
   const gmail = new GmailChannel(channelOpts);
   channels.push(gmail);
