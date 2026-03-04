@@ -46,32 +46,32 @@ export default function PickMessenger({
   return (
     <Layout step={2}>
       <div className="screen-enter screen-active">
-        <h1 style={{ fontSize: '1.8rem', marginBottom: 12 }}>
-          Pick your messenger
+        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
+          Choose your messenger
         </h1>
         <p
           style={{
+            fontSize: 15,
             color: 'var(--text-secondary)',
             marginBottom: 32,
-            lineHeight: 1.5,
           }}
         >
-          Choose where your assistant will live.
+          Select how you'll interact with Synth Claw.
         </p>
 
         {error && <ErrorBanner message={error} onDismiss={() => onError(null)} />}
 
-        <div style={{ display: 'flex', gap: 16, marginBottom: 32 }}>
+        <div style={{ display: 'flex', flexDirection: 'row', gap: 16 }}>
           <MessengerCard
             title="WhatsApp"
-            description="Scan a QR code to connect"
+            description="Scan a QR code to link your account"
             icon={<span>💬</span>}
             selected={selected === 'whatsapp'}
             onClick={() => setSelected('whatsapp')}
           />
           <MessengerCard
             title="Telegram"
-            description="One click — open in Telegram"
+            description="One tap — open in Telegram"
             icon={<span>✈️</span>}
             selected={selected === 'telegram'}
             onClick={() => setSelected('telegram')}
@@ -82,19 +82,22 @@ export default function PickMessenger({
           onClick={handleContinue}
           disabled={!selected || submitting}
           style={{
+            marginTop: 32,
             width: '100%',
-            padding: '14px 32px',
-            background: selected ? 'var(--accent)' : 'var(--bg-surface)',
-            color: selected ? '#000' : 'var(--text-secondary)',
+            padding: '14px 24px',
+            background: '#0A0A0A',
+            color: '#fff',
             border: 'none',
-            borderRadius: 8,
-            fontSize: '1rem',
+            borderRadius: 2,
+            fontSize: 14,
             fontWeight: 600,
+            textTransform: 'uppercase',
+            letterSpacing: '0.08em',
             cursor: selected && !submitting ? 'pointer' : 'not-allowed',
-            opacity: submitting ? 0.5 : 1,
+            opacity: !selected || submitting ? 0.35 : 1,
           }}
         >
-          {submitting ? 'Saving...' : 'Continue'}
+          {submitting ? 'Saving...' : 'CONTINUE →'}
         </button>
       </div>
     </Layout>
