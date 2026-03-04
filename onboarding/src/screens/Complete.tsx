@@ -100,9 +100,7 @@ export default function Complete({ onLogout, messenger }: CompleteProps) {
             }
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.color = loggingOut
-              ? 'var(--text-secondary)'
-              : 'var(--text-secondary)';
+            e.currentTarget.style.color = 'var(--text-secondary)';
             e.currentTarget.style.textDecoration = 'none';
           }}
         >

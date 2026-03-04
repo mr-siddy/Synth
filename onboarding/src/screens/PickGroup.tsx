@@ -116,7 +116,7 @@ export default function PickGroup({
                 marginBottom: 16,
                 outline: 'none',
                 boxSizing: 'border-box',
-                background: '#fff',
+                background: 'var(--bg)',
               }}
               onFocus={(e) => {
                 e.currentTarget.style.borderColor = 'var(--border-strong)';
