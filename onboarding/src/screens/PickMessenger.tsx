@@ -63,14 +63,14 @@ export default function PickMessenger({
 
         <div style={{ display: 'flex', gap: 16, marginBottom: 32 }}>
           <MessengerCard
-            name="WhatsApp"
+            title="WhatsApp"
             description="Scan a QR code to connect"
             icon={<span>💬</span>}
             selected={selected === 'whatsapp'}
             onClick={() => setSelected('whatsapp')}
           />
           <MessengerCard
-            name="Telegram"
+            title="Telegram"
             description="One click — open in Telegram"
             icon={<span>✈️</span>}
             selected={selected === 'telegram'}

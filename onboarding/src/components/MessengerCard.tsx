@@ -1,5 +1,5 @@
 interface MessengerCardProps {
-  name: string;
+  title: string;
   description: string;
   icon: React.ReactNode;
   selected: boolean;
@@ -7,7 +7,7 @@ interface MessengerCardProps {
 }
 
 export default function MessengerCard({
-  name,
+  title,
   description,
   icon,
   selected,
@@ -59,7 +59,7 @@ export default function MessengerCard({
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: '1.4rem', lineHeight: 1 }}>{icon}</span>
-        <span style={{ fontWeight: 600, fontSize: 15 }}>{name}</span>
+        <span style={{ fontWeight: 600, fontSize: 15 }}>{title}</span>
       </div>
       <div style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
         {description}
