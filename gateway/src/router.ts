@@ -1,32 +1,36 @@
-import { getUserById, type UserRow } from './db.js';
+import { type UserRow } from './db.js';
 import { sendTelegramMessage } from './bot.js';
+import { UserQueue } from './user-queue.js';
+
+let userQueue: UserQueue | null = null;
+
+export function initRouter(queue: UserQueue): void {
+  userQueue = queue;
+}
 
 export async function forwardToContainer(user: UserRow, text: string): Promise<void> {
-  if (!user.container_port) {
-    console.warn(`No container for user ${user.id}, dropping message`);
+  if (user.status !== 'active') {
+    console.warn(`User ${user.id.slice(0, 8)} not active (status: ${user.status}), dropping message`);
     return;
   }
 
-  const url = `http://localhost:${user.container_port}/api/inbound`;
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        from: `tg:${user.telegram_user_id}`,
-        text,
-        timestamp: new Date().toISOString(),
-      }),
-    });
-    if (!res.ok) {
-      console.error(`Container returned ${res.status} for user ${user.id}`);
-    }
-  } catch (err) {
-    console.error(`Failed to forward to container for user ${user.id}:`, err);
+  if (!userQueue) {
+    console.error('Router not initialized — UserQueue is null');
+    return;
   }
+
+  console.log(`Forwarding message from user ${user.id.slice(0, 8)} to agent container`);
+
+  // Send typing indicator only for new containers (cold start)
+  if (!userQueue.isActive(user.id)) {
+    await sendTelegramMessage(user.telegram_user_id!, '...');
+  }
+
+  userQueue.sendMessage(user.id, text);
 }
 
 export async function forwardToTelegram(userId: string, text: string): Promise<void> {
+  const { getUserById } = await import('./db.js');
   const user = getUserById(userId);
   if (!user || !user.telegram_user_id) {
     console.warn(`No Telegram user for ${userId}, dropping outbound message`);

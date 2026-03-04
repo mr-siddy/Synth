@@ -55,7 +55,7 @@ export default function Complete({ onLogout, messenger }: CompleteProps) {
 
         <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
           <a
-            href={messenger === 'telegram' ? 'https://t.me/SynthBot' : 'https://wa.me'}
+            href={messenger === 'telegram' ? 'https://t.me/SynthAssistBot' : 'https://wa.me'}
             target="_blank"
             rel="noopener noreferrer"
             style={{

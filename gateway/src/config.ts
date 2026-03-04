@@ -31,5 +31,7 @@ export const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 export const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
 
 export const LINK_TOKEN_EXPIRY_MINUTES = 10;
-export const CONTAINER_PORT_START = 3001;
+export const CONTAINER_PORT_START = 3100;
 export const HEALTH_CHECK_INTERVAL_MS = 30_000;
+export const CONTAINER_TIMEOUT_MS = parseInt(process.env.CONTAINER_TIMEOUT_MS || '300000', 10);
+export const CONTAINER_IDLE_TIMEOUT_MS = parseInt(process.env.CONTAINER_IDLE_TIMEOUT_MS || '1800000', 10);

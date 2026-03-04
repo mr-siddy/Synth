@@ -32,6 +32,15 @@ function OAuthCallback({
       return;
     }
 
+    // Prevent double exchange — StrictMode remounts with a new ref,
+    // so we use sessionStorage keyed by the actual code
+    const key = `oauth_exchanged_${code}`;
+    if (sessionStorage.getItem(key)) {
+      navigate('/');
+      return;
+    }
+    sessionStorage.setItem(key, '1');
+
     fetch(`/api/auth/google/callback?code=${encodeURIComponent(code)}`)
       .then((res) => res.json())
       .then((data) => {

@@ -38,6 +38,7 @@ export class WhatsAppChannel implements Channel {
 
   private sock!: WASocket;
   private connected = false;
+  private awaitingAuth = false;
   private lidToPhoneMap: Record<string, string> = {};
   private outgoingQueue: Array<{ jid: string; text: string }> = [];
   private flushing = false;
@@ -64,6 +65,11 @@ export class WhatsAppChannel implements Channel {
 
     const { state, saveCreds } = await useMultiFileAuthState(authDir);
 
+    // If no creds exist, mark as awaiting auth so we don't crash-loop
+    if (!state.creds.me?.id) {
+      this.awaitingAuth = true;
+    }
+
     const { version } = await fetchLatestWaWebVersion({}).catch((err) => {
       logger.warn(
         { err },
@@ -89,6 +95,7 @@ export class WhatsAppChannel implements Channel {
         logger.warn(
           'WhatsApp authentication required — use onboarding UI or run /setup',
         );
+        this.awaitingAuth = true;
         if (onFirstReject) {
           onFirstReject(new Error('whatsapp_auth_required'));
           onFirstReject = undefined;
@@ -105,7 +112,8 @@ export class WhatsAppChannel implements Channel {
         const reason = (
           lastDisconnect?.error as { output?: { statusCode?: number } }
         )?.output?.statusCode;
-        const shouldReconnect = reason !== DisconnectReason.loggedOut;
+        const shouldReconnect =
+          reason !== DisconnectReason.loggedOut && !this.awaitingAuth;
         logger.info(
           {
             reason,
@@ -126,8 +134,9 @@ export class WhatsAppChannel implements Channel {
             }, 5000);
           });
         } else {
-          logger.info('Logged out. Run /setup to re-authenticate.');
-          process.exit(0);
+          // Logged out or awaiting auth — stay alive for onboarding QR flow
+          this.awaitingAuth = true;
+          logger.info('WhatsApp not authenticated — waiting for onboarding');
         }
       } else if (connection === 'open') {
         this.connected = true;

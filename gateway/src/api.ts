@@ -67,13 +67,16 @@ export function startApi(): http.Server {
       res.status(400).json({ error: 'Missing authorization code' });
       return;
     }
+    const redirectUri = `${FRONTEND_ORIGIN}/callback`;
+    console.log('OAuth callback:', { code: code.slice(0, 20) + '...', redirectUri });
     const oauth2 = new google.auth.OAuth2(
       GOOGLE_CLIENT_ID,
       GOOGLE_CLIENT_SECRET,
-      `${FRONTEND_ORIGIN}/callback`,
+      redirectUri,
     );
     try {
       const { tokens } = await oauth2.getToken(code);
+      console.log('OAuth token exchange successful');
       oauth2.setCredentials(tokens);
 
       const people = google.oauth2({ version: 'v2', auth: oauth2 });
@@ -151,7 +154,7 @@ export function startApi(): http.Server {
     const token = uuidv4();
     const expiresAt = new Date(Date.now() + LINK_TOKEN_EXPIRY_MINUTES * 60 * 1000).toISOString();
     createLinkToken(token, userId, expiresAt);
-    res.json({ url: `https://t.me/SynthBot?start=${token}` });
+    res.json({ url: `https://t.me/SynthAssistBot?start=${token}` });
   });
 
   // --- Outbound: containers POST here to send messages to users ---
@@ -243,6 +246,7 @@ export function startApi(): http.Server {
 
   server.on('upgrade', (request, socket, head) => {
     const url = new URL(request.url!, `http://${request.headers.host}`);
+    console.log('WS upgrade request:', url.pathname);
     if (url.pathname === '/api/onboarding/telegram/status') {
       telegramWss.handleUpgrade(request, socket, head, (ws) => {
         telegramWss.emit('connection', ws, request);
@@ -256,6 +260,7 @@ export function startApi(): http.Server {
     const url = new URL(req.url!, `http://${req.headers.host}`);
     const sessionToken = url.searchParams.get('session');
     const userId = sessionToken ? sessions.get(sessionToken) : undefined;
+    console.log('WS connection:', { sessionToken: sessionToken?.slice(0, 8), userId: userId?.slice(0, 8), activeSessions: sessions.size });
     if (!userId) {
       ws.send(JSON.stringify({ type: 'error', message: 'Not authenticated' }));
       ws.close();
@@ -265,12 +270,26 @@ export function startApi(): http.Server {
     ws.on('close', () => pendingLinks.delete(userId));
   });
 
-  setOnLinkedCallback((userId, telegramUserId) => {
+  setOnLinkedCallback(async (userId, telegramUserId) => {
+    console.log('onLinked callback:', { userId: userId.slice(0, 8), telegramUserId, pendingLinksCount: pendingLinks.size, pendingLinkKeys: [...pendingLinks.keys()].map(k => k.slice(0, 8)) });
     const ws = pendingLinks.get(userId);
     if (ws && ws.readyState === WebSocket.OPEN) {
+      console.log('Sending linked event to WebSocket');
       ws.send(JSON.stringify({ type: 'linked', telegramUserId }));
       ws.close();
       pendingLinks.delete(userId);
+    } else {
+      console.log('No WebSocket found for user or WS not open:', { hasWs: !!ws, readyState: ws?.readyState });
+    }
+
+    // Auto-provision so the agent is ready for the user's first reply
+    try {
+      const user = getUserById(userId);
+      if (user && user.status !== 'active') {
+        await startContainer(userId, user.messenger!, user.google_access_token, user.google_refresh_token);
+      }
+    } catch (err) {
+      console.error('Auto-provision on link failed:', err);
     }
   });
 

@@ -2,7 +2,7 @@ import { Bot } from 'grammy';
 import { TELEGRAM_BOT_TOKEN } from './config.js';
 import { consumeLinkToken, getUserByTelegramId, updateUser } from './db.js';
 
-type OnLinked = (userId: string, telegramUserId: string) => void;
+type OnLinked = (userId: string, telegramUserId: string) => void | Promise<void>;
 type OnTelegramMessage = (userId: string, telegramUserId: string, text: string) => void;
 
 let onLinkedCallback: OnLinked | undefined;
@@ -45,10 +45,18 @@ export async function startBot(): Promise<Bot> {
     }
 
     updateUser(user.id, { telegram_user_id: telegramUserId });
-    await ctx.reply("Connected! Setting up your assistant — you'll hear from me in a moment.");
+
+    const firstName = ctx.from?.first_name || 'there';
+
+    await ctx.reply(`Hey ${firstName}! I'm Synth, your personal assistant.`);
+    await new Promise(r => setTimeout(r, 1000));
+    await ctx.reply(
+      `I'd love to get to know what you're building so I can actually be useful. ` +
+      `Drop me your website or company URL and I'll take a look!`
+    );
 
     if (onLinkedCallback) {
-      onLinkedCallback(user.id, telegramUserId);
+      await onLinkedCallback(user.id, telegramUserId);
     }
   });
 
@@ -72,8 +80,13 @@ export async function startBot(): Promise<Bot> {
     }
   });
 
-  await bot.start();
-  console.log('Telegram bot started (@SynthBot)');
+  // bot.start() runs long-polling and never resolves — fire and forget
+  bot.start({
+    onStart: () => console.log('Telegram bot started (@SynthAssistBot)'),
+  });
+
+  // Wait for bot.init() to verify the token is valid
+  await bot.init();
   return bot;
 }
 

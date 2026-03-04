@@ -74,3 +74,28 @@ export function writeEnvValue(key: string, value: string): void {
 
   fs.writeFileSync(envFile, updated.join('\n'));
 }
+
+/**
+ * Remove one or more keys from the .env file.
+ */
+export function removeEnvValues(keys: string[]): void {
+  const envFile = path.join(process.cwd(), '.env');
+  let lines: string[];
+  try {
+    lines = fs.readFileSync(envFile, 'utf-8').split('\n');
+  } catch {
+    return;
+  }
+
+  const toRemove = new Set(keys);
+  const filtered = lines.filter((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) return true;
+    const eqIdx = trimmed.indexOf('=');
+    if (eqIdx === -1) return true;
+    const lineKey = trimmed.slice(0, eqIdx).trim();
+    return !toRemove.has(lineKey);
+  });
+
+  fs.writeFileSync(envFile, filtered.join('\n'));
+}

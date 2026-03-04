@@ -14,12 +14,14 @@ import { google } from 'googleapis';
 import pino from 'pino';
 import { WebSocket, WebSocketServer } from 'ws';
 
-import { MAIN_GROUP_FOLDER } from './config.js';
-import { readEnvFile, writeEnvValue } from './env.js';
+import { DATA_DIR, MAIN_GROUP_FOLDER, STORE_DIR } from './config.js';
+import { readEnvFile, removeEnvValues, writeEnvValue } from './env.js';
 import { logger } from './logger.js';
 import { RegisteredGroup } from './types.js';
 
 const API_PORT = parseInt(process.env.API_PORT || '3001', 10);
+const FRONTEND_PORT = parseInt(process.env.FRONTEND_PORT || '5173', 10);
+const FRONTEND_ORIGIN = `http://localhost:${FRONTEND_PORT}`;
 
 export interface ApiDeps {
   getWhatsAppStatus?: () => boolean;
@@ -27,16 +29,20 @@ export interface ApiDeps {
   fetchGroups?: () => Promise<
     Array<{ jid: string; name: string; participantCount: number }>
   >;
+  hasMainGroup?: () => boolean;
+  clearRegisteredGroups?: () => void;
 }
 
 export function startApi(deps: ApiDeps): http.Server {
   const app = express();
+  // Track whether WhatsApp was authenticated via the onboarding QR flow
+  let whatsappAuthedViaOnboarding = false;
 
   app.use(express.json());
 
   // CORS for Vite dev server
   app.use((_req, res, next) => {
-    res.header('Access-Control-Allow-Origin', 'http://localhost:5173');
+    res.header('Access-Control-Allow-Origin', FRONTEND_ORIGIN);
     res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.header('Access-Control-Allow-Headers', 'Content-Type');
     if (_req.method === 'OPTIONS') {
@@ -65,7 +71,7 @@ export function startApi(deps: ApiDeps): http.Server {
     const oauth2 = new google.auth.OAuth2(
       env.GOOGLE_CLIENT_ID,
       env.GOOGLE_CLIENT_SECRET,
-      'http://localhost:5173/callback',
+      `${FRONTEND_ORIGIN}/callback`,
     );
     const url = oauth2.generateAuthUrl({
       access_type: 'offline',
@@ -90,7 +96,7 @@ export function startApi(deps: ApiDeps): http.Server {
     const oauth2 = new google.auth.OAuth2(
       env.GOOGLE_CLIENT_ID,
       env.GOOGLE_CLIENT_SECRET,
-      'http://localhost:5173/callback',
+      `${FRONTEND_ORIGIN}/callback`,
     );
     try {
       const { tokens } = await oauth2.getToken(code);
@@ -107,22 +113,16 @@ export function startApi(deps: ApiDeps): http.Server {
     }
   });
 
-  app.get('/api/auth/status', async (_req, res) => {
+  app.get('/api/auth/status', (_req, res) => {
     const env = readEnvFile(['GOOGLE_REFRESH_TOKEN']);
-    // Check WhatsApp auth from saved credentials (not just live connection)
-    let whatsappAuthed = deps.getWhatsAppStatus?.() ?? false;
-    if (!whatsappAuthed) {
-      try {
-        const authDir = path.join(process.cwd(), 'store', 'auth');
-        const { state } = await useMultiFileAuthState(authDir);
-        whatsappAuthed = !!state.creds.me?.id;
-      } catch {
-        // Ignore
-      }
-    }
+    // WhatsApp is "connected" for onboarding if:
+    // 1. It was authenticated via the onboarding QR in this session, OR
+    // 2. A main group is already registered (onboarding was completed before)
+    const whatsappReady =
+      whatsappAuthedViaOnboarding || (deps.hasMainGroup?.() ?? false);
     res.json({
       google: !!env.GOOGLE_REFRESH_TOKEN,
-      whatsapp: whatsappAuthed,
+      whatsapp: whatsappReady,
     });
   });
 
@@ -144,14 +144,51 @@ export function startApi(deps: ApiDeps): http.Server {
     }
   });
 
-  // --- Reset (for testing) ---
+  // --- Logout / Reset ---
 
   app.post('/api/reset', (_req, res) => {
-    logger.info('Onboarding reset requested');
-    res.json({ success: true, message: 'Reset complete. NanoClaw will restart.' });
-    setTimeout(() => {
-      process.exit(0);
-    }, 500);
+    logger.info('Onboarding reset requested — flushing auth data');
+    try {
+      // 1. Clear WhatsApp auth
+      const authDir = path.join(STORE_DIR, 'auth');
+      if (fs.existsSync(authDir)) {
+        for (const file of fs.readdirSync(authDir)) {
+          fs.unlinkSync(path.join(authDir, file));
+        }
+      }
+
+      // 2. Clear Google tokens from .env
+      removeEnvValues(['GOOGLE_REFRESH_TOKEN', 'GOOGLE_ACCESS_TOKEN']);
+
+      // 3. Clear registered groups from database
+      if (deps.clearRegisteredGroups) {
+        deps.clearRegisteredGroups();
+      }
+
+      // 4. Clear discovery profile
+      const discoveryDir = path.join(DATA_DIR, 'discovery', MAIN_GROUP_FOLDER);
+      if (fs.existsSync(discoveryDir)) {
+        for (const file of fs.readdirSync(discoveryDir)) {
+          fs.unlinkSync(path.join(discoveryDir, file));
+        }
+      }
+
+      whatsappAuthedViaOnboarding = false;
+
+      res.json({
+        success: true,
+        message: 'Logout complete. NanoClaw will restart.',
+      });
+
+      setTimeout(() => {
+        logger.info('Reset complete — restarting NanoClaw');
+        process.exit(0);
+      }, 500);
+    } catch (err: unknown) {
+      logger.error({ err }, 'Reset failed');
+      const message = err instanceof Error ? err.message : 'Reset failed';
+      res.status(500).json({ error: message });
+    }
   });
 
   // --- Setup Complete ---
@@ -251,6 +288,7 @@ export function startApi(deps: ApiDeps): http.Server {
 
     // If already authenticated, skip QR (check me.id since registered may be false)
     if (state.creds.me?.id) {
+      whatsappAuthedViaOnboarding = true;
       ws.send(JSON.stringify({ type: 'connected' }));
       ws.close();
       activeQrClient = null;
@@ -293,6 +331,7 @@ export function startApi(deps: ApiDeps): http.Server {
 
       if (connection === 'open') {
         logger.info('WhatsApp authenticated via onboarding');
+        whatsappAuthedViaOnboarding = true;
         if (ws.readyState === WebSocket.OPEN) {
           ws.send(JSON.stringify({ type: 'connected' }));
           ws.close();

@@ -18,6 +18,8 @@ export default function ConnectTelegram({
 
   useEffect(() => {
     const sessionToken = sessionStorage.getItem('sessionToken') || '';
+
+    // Fetch the deep link URL
     fetch('/api/onboarding/telegram/link', {
       headers: { 'X-Session-Token': sessionToken },
     })
@@ -30,26 +32,36 @@ export default function ConnectTelegram({
         onError('Failed to generate Telegram link');
         setLoading(false);
       });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    const sessionToken = sessionStorage.getItem('sessionToken') || '';
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    // Listen for linking via WebSocket — connect directly to Gateway (port 4000)
+    // to avoid Vite proxy issues with WebSocket upgrades
     const ws = new WebSocket(
-      `${protocol}//${window.location.host}/api/onboarding/telegram/status?session=${sessionToken}`,
+      `ws://localhost:4000/api/onboarding/telegram/status?session=${sessionToken}`,
     );
 
-    ws.onmessage = (event) => {
+    ws.onmessage = async (event) => {
       const data = JSON.parse(event.data);
       if (data.type === 'linked') {
+        // Call onboarding/complete to start the container before advancing
+        try {
+          await fetch('/api/onboarding/complete', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Session-Token': sessionToken,
+            },
+          });
+        } catch {
+          // Container start may fail but linking succeeded — proceed anyway
+        }
         onConnected();
       } else if (data.type === 'error') {
-        onError(data.message);
+        console.warn('Telegram status WS:', data.message);
       }
     };
 
     ws.onerror = () => {
-      onError('WebSocket connection failed');
+      console.warn('Telegram status WebSocket error — will retry on link click');
     };
 
     return () => {
