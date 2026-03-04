@@ -22,7 +22,7 @@ export default function MessengerCard({
         flexDirection: 'column',
         gap: 12,
         padding: 20,
-        background: selected ? 'var(--accent-dim)' : '#FFFFFF',
+        background: selected ? 'var(--accent-dim)' : 'var(--bg)',
         border: `1px solid ${selected ? 'var(--accent)' : 'var(--border)'}`,
         borderRadius: 4,
         cursor: 'pointer',

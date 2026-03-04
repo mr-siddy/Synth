@@ -20,7 +20,7 @@ export default function GroupCard({
         alignItems: 'center',
         justifyContent: 'space-between',
         padding: '16px 20px',
-        background: selected ? 'var(--accent-dim)' : '#FFFFFF',
+        background: selected ? 'var(--accent-dim)' : 'var(--bg)',
         border: `1px solid ${selected ? 'var(--accent)' : 'var(--border)'}`,
         borderRadius: 4,
         cursor: 'pointer',
