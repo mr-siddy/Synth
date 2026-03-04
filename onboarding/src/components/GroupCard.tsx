@@ -19,30 +19,37 @@ export default function GroupCard({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '14px 16px',
-        background: selected ? 'var(--accent-dim)' : 'var(--bg-surface)',
+        padding: '16px 20px',
+        background: selected ? 'var(--accent-dim)' : '#FFFFFF',
         border: `1px solid ${selected ? 'var(--accent)' : 'var(--border)'}`,
-        borderRadius: 10,
+        borderRadius: 4,
+        cursor: 'pointer',
+        transition: 'border-color 150ms ease',
         color: 'var(--text-primary)',
-        fontSize: '0.95rem',
-        transition: 'all 150ms ease',
+        textAlign: 'left',
       }}
       onMouseEnter={(e) => {
         if (!selected) {
-          e.currentTarget.style.background = 'var(--bg-surface-hover)';
-          e.currentTarget.style.borderColor = 'var(--accent)';
+          e.currentTarget.style.borderColor = 'var(--border-strong)';
         }
       }}
       onMouseLeave={(e) => {
         if (!selected) {
-          e.currentTarget.style.background = 'var(--bg-surface)';
           e.currentTarget.style.borderColor = 'var(--border)';
         }
       }}
     >
-      <span style={{ fontWeight: 500 }}>{name}</span>
+      <span style={{ fontWeight: 600, fontSize: 15, color: 'var(--text-primary)' }}>
+        {name}
+      </span>
       {participantCount > 0 && (
-        <span style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+        <span
+          style={{
+            fontFamily: '"Geist Mono", monospace',
+            fontSize: 13,
+            color: 'var(--text-secondary)',
+          }}
+        >
           {participantCount} members
         </span>
       )}

@@ -6,14 +6,24 @@ interface QRCodeDisplayProps {
 
 export default function QRCodeDisplay({ data }: QRCodeDisplayProps) {
   return (
-    <div className="qr-glow" style={{ display: 'inline-block', margin: '0 auto' }}>
-      <QRCodeSVG
-        value={data}
-        size={260}
-        bgColor="#12121a"
-        fgColor="#f0f0f5"
-        level="M"
-      />
+    <div style={{ display: 'flex', justifyContent: 'center' }}>
+      <div
+        style={{
+          background: 'var(--bg)',
+          border: '1px solid var(--border)',
+          borderRadius: 4,
+          padding: 16,
+          display: 'inline-block',
+        }}
+      >
+        <QRCodeSVG
+          value={data}
+          size={260}
+          bgColor="#FFFFFF"
+          fgColor="#0A0A0A"
+          level="M"
+        />
+      </div>
     </div>
   );
 }
