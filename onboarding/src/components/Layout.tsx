@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import type { OnboardingState } from '../hooks/useOnboarding';
 import StepIndicator from './StepIndicator';
+import ImageCarousel from './ImageCarousel';
 import { zeroPad, TOTAL_STEPS } from '../utils/format';
 
 interface LayoutProps {
@@ -33,7 +34,7 @@ export default function Layout({ step, children }: LayoutProps) {
       >
         <div
           style={{
-            maxWidth: 480,
+            maxWidth: 1200,
             margin: '0 auto',
             padding: '0 24px',
             height: 56,
@@ -67,25 +68,45 @@ export default function Layout({ step, children }: LayoutProps) {
         </div>
       </header>
 
-      {/* Content area */}
+      {/* Two-column content area */}
       <div
         style={{
           paddingTop: 56,
           minHeight: '100vh',
           display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
         }}
       >
+        {/* Left column — form content */}
         <div
           style={{
-            maxWidth: 480,
-            width: '100%',
-            padding: '48px 24px',
+            width: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          <StepIndicator current={currentStep} total={TOTAL_STEPS} />
-          {children}
+          <div
+            style={{
+              maxWidth: 480,
+              width: '100%',
+              padding: '48px 24px',
+            }}
+          >
+            <StepIndicator current={currentStep} total={TOTAL_STEPS} />
+            {children}
+          </div>
+        </div>
+
+        {/* Right column — image showcase */}
+        <div
+          style={{
+            width: '50%',
+            padding: '24px 24px 24px 0',
+            display: 'flex',
+            alignItems: 'center',
+          }}
+        >
+          <ImageCarousel />
         </div>
       </div>
     </div>
