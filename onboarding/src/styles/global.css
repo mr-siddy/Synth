@@ -10,12 +10,19 @@
   --border-strong: #D4D4D4;
   --success: #16A34A;
   --error: #DC2626;
+
+  /* Aliases for legacy component code */
+  --bg-primary: var(--bg);
+  --bg-surface: var(--surface);
+  --bg-surface-hover: var(--surface-hover);
 }
 
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--surface);
 }
 
 html,
@@ -24,12 +31,14 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--text-primary);
-  font-family: 'Geist', sans-serif;
+  font-family: 'Geist', system-ui, sans-serif;
 }
 
 body {
   min-height: 100vh;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 h1,
@@ -42,7 +51,6 @@ h3 {
 
 p {
   margin: 0;
-  color: var(--text-primary);
 }
 
 button {
@@ -54,15 +62,18 @@ a {
   color: inherit;
 }
 
-.screen-enter {
-  opacity: 0;
-  transform: translateY(20px);
+@keyframes screen-fade-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
+.screen-enter {
+  animation: screen-fade-in 280ms ease forwards;
+}
+
+/* Keep .screen-active as no-op alias for compatibility */
 .screen-active {
-  opacity: 1;
-  transform: translateY(0);
-  transition: opacity 300ms ease, transform 300ms ease;
+  /* animation handled by screen-enter */
 }
 
 @keyframes pulse-opacity {
