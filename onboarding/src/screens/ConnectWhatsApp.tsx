@@ -53,7 +53,7 @@ export default function ConnectWhatsApp({
     };
 
     ws.onerror = () => {
-      onError('WebSocket connection failed — is NanoClaw running?');
+      onError('WebSocket connection failed — is Synth Claw running?');
     };
 
     ws.onclose = () => {

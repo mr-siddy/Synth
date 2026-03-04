@@ -108,7 +108,7 @@ export default function GoogleSignIn({
         setLoading(false);
       }
     } catch {
-      onError('Failed to connect to NanoClaw API');
+      onError('Failed to connect to Synth Claw API');
       setLoading(false);
     }
   };
