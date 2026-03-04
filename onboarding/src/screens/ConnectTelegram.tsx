@@ -15,6 +15,7 @@ export default function ConnectTelegram({
 }: ConnectTelegramProps) {
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [linked, setLinked] = useState(false);
 
   useEffect(() => {
     const sessionToken = sessionStorage.getItem('sessionToken') || '';
@@ -42,6 +43,7 @@ export default function ConnectTelegram({
     ws.onmessage = async (event) => {
       const data = JSON.parse(event.data);
       if (data.type === 'linked') {
+        setLinked(true);
         // Call onboarding/complete to start the container before advancing
         try {
           await fetch('/api/onboarding/complete', {
@@ -69,26 +71,42 @@ export default function ConnectTelegram({
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (linked) {
+    return (
+      <Layout step={3}>
+        <div className="screen-enter screen-active" style={{ textAlign: 'center' }}>
+          <div
+            style={{
+              color: 'var(--success)',
+              fontSize: 40,
+              lineHeight: 1,
+              marginBottom: 12,
+            }}
+          >
+            ✓
+          </div>
+          <p style={{ fontSize: 18, fontWeight: 600, color: 'var(--success)' }}>
+            Linked!
+          </p>
+        </div>
+      </Layout>
+    );
+  }
+
   return (
     <Layout step={3}>
       <div className="screen-enter screen-active">
-        <h1 style={{ fontSize: '1.8rem', marginBottom: 12 }}>
+        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
           Connect Telegram
         </h1>
-        <p
-          style={{
-            color: 'var(--text-secondary)',
-            marginBottom: 32,
-            lineHeight: 1.5,
-          }}
-        >
-          Click the button below to open Synth on Telegram.
+        <p style={{ fontSize: 15, color: 'var(--text-secondary)', marginBottom: 32 }}>
+          Link your Telegram account to Synth Claw.
         </p>
 
         {error && <ErrorBanner message={error} onDismiss={() => onError(null)} />}
 
         {loading ? (
-          <p style={{ color: 'var(--text-secondary)' }}>Generating link...</p>
+          <p style={{ color: 'var(--text-secondary)' }}>Loading...</p>
         ) : linkUrl ? (
           <>
             <a
@@ -96,48 +114,35 @@ export default function ConnectTelegram({
               target="_blank"
               rel="noopener noreferrer"
               style={{
-                display: 'inline-block',
-                padding: '16px 40px',
-                background: '#2AABEE',
+                display: 'block',
+                width: '100%',
+                padding: '14px 24px',
+                background: 'var(--accent)',
                 color: '#fff',
-                borderRadius: 8,
-                fontSize: '1.1rem',
+                borderRadius: 2,
+                fontSize: 14,
                 fontWeight: 600,
                 textDecoration: 'none',
-                marginBottom: 32,
+                textAlign: 'center',
+                textTransform: 'uppercase',
+                letterSpacing: '0.08em',
+                marginBottom: 16,
               }}
             >
-              Open Synth on Telegram
+              Open Synth Claw on Telegram →
             </a>
 
-            <div
+            <p
+              className="status-pulse"
               style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 12,
+                fontFamily: 'Geist Mono, monospace',
+                fontSize: 13,
                 color: 'var(--text-secondary)',
-                fontSize: '0.9rem',
+                textAlign: 'center',
               }}
             >
-              <div
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: '50%',
-                  background: 'var(--accent)',
-                  animation: 'pulse 1.5s ease-in-out infinite',
-                }}
-              />
-              Waiting for connection...
-            </div>
-
-            <style>{`
-              @keyframes pulse {
-                0%, 100% { opacity: 1; }
-                50% { opacity: 0.3; }
-              }
-            `}</style>
+              Waiting for Telegram link...
+            </p>
           </>
         ) : (
           <p style={{ color: 'var(--error)' }}>Failed to generate link</p>

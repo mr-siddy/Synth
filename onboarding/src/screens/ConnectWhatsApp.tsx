@@ -75,10 +75,21 @@ export default function ConnectWhatsApp({
   if (status === 'connected') {
     return (
       <Layout step={3}>
-        <div style={{ color: 'var(--success)', fontSize: '3rem', marginBottom: 16 }}>
-          ✓
+        <div className="screen-enter screen-active" style={{ textAlign: 'center' }}>
+          <div
+            style={{
+              color: 'var(--success)',
+              fontSize: 40,
+              lineHeight: 1,
+              marginBottom: 12,
+            }}
+          >
+            ✓
+          </div>
+          <p style={{ fontSize: 18, fontWeight: 600, color: 'var(--success)' }}>
+            Connected!
+          </p>
         </div>
-        <h2 style={{ fontSize: '1.3rem' }}>WhatsApp Connected</h2>
       </Layout>
     );
   }
@@ -86,53 +97,42 @@ export default function ConnectWhatsApp({
   return (
     <Layout step={3}>
       <div className="screen-enter screen-active">
-        <h1 style={{ fontSize: '1.8rem', marginBottom: 12 }}>
+        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
           Connect WhatsApp
         </h1>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: 32, lineHeight: 1.5 }}>
-          Open WhatsApp → Linked Devices → Scan this code
+        <p style={{ fontSize: 15, color: 'var(--text-secondary)', marginBottom: 32 }}>
+          Scan the QR code with your WhatsApp app.
         </p>
 
         {error && <ErrorBanner message={error} onDismiss={() => onError(null)} />}
 
         {qrData ? (
-          <div style={{ marginBottom: 24 }}>
+          <>
             <QRCodeDisplay data={qrData} />
-          </div>
+            <p
+              className="status-pulse"
+              style={{
+                fontFamily: 'Geist Mono, monospace',
+                fontSize: 13,
+                color: 'var(--text-secondary)',
+                textAlign: 'center',
+                marginTop: 16,
+              }}
+            >
+              Waiting for scan...
+            </p>
+          </>
         ) : (
-          <div
+          <p
             style={{
-              width: 308,
-              height: 308,
-              margin: '0 auto 24px',
-              background: 'var(--bg-surface)',
-              borderRadius: 16,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              fontFamily: 'Geist Mono, monospace',
               color: 'var(--text-secondary)',
+              textAlign: 'center',
             }}
           >
             Generating QR code...
-          </div>
+          </p>
         )}
-
-        <p
-          style={{
-            color: 'var(--accent)',
-            fontSize: '0.9rem',
-            animation: 'pulse 2s ease-in-out infinite',
-          }}
-        >
-          Waiting for scan...
-        </p>
-
-        <style>{`
-          @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0.5; }
-          }
-        `}</style>
       </div>
     </Layout>
   );
