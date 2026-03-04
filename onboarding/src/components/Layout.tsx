@@ -1,24 +1,21 @@
 import { ReactNode } from 'react';
+import type { OnboardingState } from '../hooks/useOnboarding';
 import StepIndicator from './StepIndicator';
+import { zeroPad, TOTAL_STEPS } from '../utils/format';
 
 interface LayoutProps {
-  step: number | string;
+  step: OnboardingState['step'];
   children: ReactNode;
 }
 
-function stepToNumber(step: number | string): number {
-  if (step === 'complete') return 4;
+function stepToNumber(step: OnboardingState['step']): number {
+  if (step === 'complete') return TOTAL_STEPS;
   if (step === '3b') return 3;
-  return typeof step === 'string' ? parseInt(step, 10) : step;
-}
-
-function zeroPad(n: number): string {
-  return n.toString().padStart(2, '0');
+  return step;
 }
 
 export default function Layout({ step, children }: LayoutProps) {
   const currentStep = stepToNumber(step);
-  const totalSteps = 4;
 
   return (
     <div style={{ minHeight: '100vh' }}>
@@ -30,7 +27,7 @@ export default function Layout({ step, children }: LayoutProps) {
           left: 0,
           right: 0,
           zIndex: 100,
-          background: '#FFFFFF',
+          background: 'var(--bg)',
           borderBottom: '1px solid var(--border)',
         }}
       >
@@ -65,7 +62,7 @@ export default function Layout({ step, children }: LayoutProps) {
               color: 'var(--text-secondary)',
             }}
           >
-            {zeroPad(currentStep)} / {zeroPad(totalSteps)}
+            {zeroPad(currentStep)} / {zeroPad(TOTAL_STEPS)}
           </span>
         </div>
       </header>
@@ -87,7 +84,7 @@ export default function Layout({ step, children }: LayoutProps) {
             padding: '48px 24px',
           }}
         >
-          <StepIndicator current={currentStep} total={totalSteps} />
+          <StepIndicator current={currentStep} total={TOTAL_STEPS} />
           {children}
         </div>
       </div>

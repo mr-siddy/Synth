@@ -1,3 +1,5 @@
+import { zeroPad } from '../utils/format';
+
 interface StepIndicatorProps {
   current: number;
   total: number;
@@ -9,10 +11,6 @@ const STEP_LABELS: Record<number, string> = {
   3: 'CONNECT',
   4: 'DONE',
 };
-
-function zeroPad(n: number): string {
-  return n.toString().padStart(2, '0');
-}
 
 export default function StepIndicator({ current, total }: StepIndicatorProps) {
   return (
@@ -29,13 +27,12 @@ export default function StepIndicator({ current, total }: StepIndicatorProps) {
         const stepNum = i + 1;
         const isActive = stepNum === current;
         const isComplete = stepNum < current;
-        const isPending = stepNum > current;
 
         const color = isComplete
-          ? '#E85D04'
+          ? 'var(--accent)'
           : isActive
-            ? '#0A0A0A'
-            : '#D4D4D4';
+            ? 'var(--text-primary)'
+            : 'var(--border)';
 
         const numberPrefix = isComplete ? '✓ ' : '';
         const numberFontWeight = isActive ? 600 : 400;
