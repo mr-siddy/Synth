@@ -12,49 +12,85 @@ function stepToNumber(step: number | string): number {
   return typeof step === 'string' ? parseInt(step, 10) : step;
 }
 
+function zeroPad(n: number): string {
+  return n.toString().padStart(2, '0');
+}
+
 export default function Layout({ step, children }: LayoutProps) {
+  const currentStep = stepToNumber(step);
+  const totalSteps = 4;
+
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        flexDirection: 'column',
-      }}
-    >
+    <div style={{ minHeight: '100vh' }}>
+      {/* Fixed header */}
       <header
         style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '24px 32px',
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 100,
+          background: '#FFFFFF',
+          borderBottom: '1px solid var(--border)',
         }}
       >
         <div
           style={{
-            fontFamily: 'Orbitron',
-            fontSize: '1.1rem',
-            color: 'var(--accent)',
-            letterSpacing: '0.15em',
+            maxWidth: 480,
+            margin: '0 auto',
+            padding: '0 24px',
+            height: 56,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
           }}
         >
-          NANOCLAW
+          {/* Wordmark */}
+          <span
+            style={{
+              fontWeight: 600,
+              fontSize: 18,
+              letterSpacing: '-0.02em',
+              color: 'var(--text-primary)',
+            }}
+          >
+            synth claw
+          </span>
+
+          {/* Step counter */}
+          <span
+            style={{
+              fontFamily: "'Geist Mono', monospace",
+              fontSize: 13,
+              color: 'var(--text-secondary)',
+            }}
+          >
+            {zeroPad(currentStep)} / {zeroPad(totalSteps)}
+          </span>
         </div>
-        <StepIndicator current={stepToNumber(step)} total={4} />
       </header>
 
-      <main
+      {/* Content area */}
+      <div
         style={{
-          flex: 1,
+          paddingTop: 56,
+          minHeight: '100vh',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          padding: '0 24px 48px',
         }}
       >
-        <div style={{ width: '100%', maxWidth: 520, textAlign: 'center' }}>
+        <div
+          style={{
+            maxWidth: 480,
+            width: '100%',
+            padding: '48px 24px',
+          }}
+        >
+          <StepIndicator current={currentStep} total={totalSteps} />
           {children}
         </div>
-      </main>
+      </div>
     </div>
   );
 }

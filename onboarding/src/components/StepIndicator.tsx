@@ -3,28 +3,85 @@ interface StepIndicatorProps {
   total: number;
 }
 
+const STEP_LABELS: Record<number, string> = {
+  1: 'ACCOUNT',
+  2: 'MESSENGER',
+  3: 'CONNECT',
+  4: 'DONE',
+};
+
+function zeroPad(n: number): string {
+  return n.toString().padStart(2, '0');
+}
+
 export default function StepIndicator({ current, total }: StepIndicatorProps) {
   return (
-    <div style={{ display: 'flex', gap: 8 }}>
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        marginBottom: 40,
+      }}
+    >
       {Array.from({ length: total }, (_, i) => {
-        const isActive = i + 1 === current;
-        const isComplete = i + 1 < current;
+        const stepNum = i + 1;
+        const isActive = stepNum === current;
+        const isComplete = stepNum < current;
+        const isPending = stepNum > current;
+
+        const color = isComplete
+          ? '#E85D04'
+          : isActive
+            ? '#0A0A0A'
+            : '#D4D4D4';
+
+        const numberPrefix = isComplete ? '✓ ' : '';
+        const numberFontWeight = isActive ? 600 : 400;
+
         return (
-          <div
-            key={i}
-            style={{
-              width: 10,
-              height: 10,
-              borderRadius: '50%',
-              background: isActive
-                ? 'var(--accent)'
-                : isComplete
-                  ? 'var(--success)'
-                  : 'var(--border)',
-              boxShadow: isActive ? '0 0 8px var(--accent)' : 'none',
-              transition: 'all 300ms ease',
-            }}
-          />
+          <div key={stepNum} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {/* Step block */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {/* Step number */}
+              <span
+                style={{
+                  fontFamily: "'Geist Mono', monospace",
+                  fontSize: 12,
+                  color,
+                  fontWeight: numberFontWeight,
+                  lineHeight: 1,
+                }}
+              >
+                {numberPrefix}{zeroPad(stepNum)}
+              </span>
+              {/* Step label */}
+              <span
+                style={{
+                  fontSize: 10,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color,
+                  lineHeight: 1,
+                }}
+              >
+                {STEP_LABELS[stepNum] ?? `STEP ${stepNum}`}
+              </span>
+            </div>
+
+            {/* Connector line (not after last step) */}
+            {stepNum < total && (
+              <div
+                style={{
+                  width: 24,
+                  height: 1,
+                  background: 'var(--border)',
+                  flexShrink: 0,
+                }}
+              />
+            )}
+          </div>
         );
       })}
     </div>
