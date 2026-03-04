@@ -20,83 +20,94 @@ export default function Complete({ onLogout, messenger }: CompleteProps) {
     if (onLogout) onLogout();
   };
 
+  const messengerName = messenger === 'telegram' ? 'Telegram' : 'WhatsApp';
+  const messengerLink =
+    messenger === 'telegram' ? 'https://t.me/SynthAssistBot' : 'https://wa.me';
+
   return (
     <Layout step="complete">
-      <div className="screen-enter screen-active" style={{ paddingTop: 40 }}>
+      <div
+        className="screen-enter screen-active"
+        style={{ textAlign: 'center' }}
+      >
         <div
           style={{
-            width: 80,
-            height: 80,
-            borderRadius: '50%',
-            background: 'rgba(0, 255, 136, 0.1)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto 24px',
-            boxShadow: '0 0 40px rgba(0, 255, 136, 0.2)',
-            animation: 'glow-pulse 2s ease-in-out infinite',
+            fontSize: 56,
+            color: 'var(--accent)',
+            marginBottom: 16,
+            lineHeight: 1,
           }}
         >
-          <span style={{ color: 'var(--success)', fontSize: '2.5rem' }}>✓</span>
+          &#10003;
         </div>
 
-        <h1 style={{ fontSize: '2rem', marginBottom: 12 }}>You're all set!</h1>
+        <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>
+          You're all set.
+        </h1>
         <p
           style={{
+            fontSize: 15,
             color: 'var(--text-secondary)',
-            fontSize: '1.05rem',
-            marginBottom: 32,
-            lineHeight: 1.5,
+            marginBottom: 40,
           }}
         >
-          Your agent is ready and will introduce itself in the group. You can
-          close this page.
+          Synth Claw is ready on {messengerName}.
         </p>
 
-        <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
-          <a
-            href={messenger === 'telegram' ? 'https://t.me/SynthAssistBot' : 'https://wa.me'}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'inline-block',
-              padding: '14px 32px',
-              background: 'var(--accent)',
-              color: '#000',
-              borderRadius: 8,
-              fontSize: '1rem',
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            {messenger === 'telegram' ? 'Open Telegram' : 'Open WhatsApp'}
-          </a>
+        <a
+          href={messengerLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: 'block',
+            width: '100%',
+            padding: '14px 24px',
+            background: 'var(--accent)',
+            color: '#fff',
+            border: 'none',
+            borderRadius: 2,
+            fontSize: 14,
+            fontWeight: 600,
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+            textDecoration: 'none',
+            boxSizing: 'border-box',
+            fontFamily: '"Geist", sans-serif',
+            cursor: 'pointer',
+          }}
+        >
+          OPEN SYNTH CLAW &#8594;
+        </a>
 
-          <button
-            onClick={handleLogout}
-            disabled={loggingOut}
-            style={{
-              padding: '14px 32px',
-              background: 'transparent',
-              color: 'var(--text-secondary)',
-              border: '1px solid var(--border)',
-              borderRadius: 8,
-              fontSize: '1rem',
-              fontWeight: 500,
-              cursor: loggingOut ? 'not-allowed' : 'pointer',
-              opacity: loggingOut ? 0.5 : 1,
-            }}
-          >
-            {loggingOut ? 'Logging out...' : 'Logout & Reset'}
-          </button>
-        </div>
-
-        <style>{`
-          @keyframes glow-pulse {
-            0%, 100% { box-shadow: 0 0 40px rgba(0, 255, 136, 0.2); }
-            50% { box-shadow: 0 0 60px rgba(0, 255, 136, 0.35); }
-          }
-        `}</style>
+        <button
+          onClick={handleLogout}
+          disabled={loggingOut}
+          style={{
+            marginTop: 24,
+            background: 'none',
+            border: 'none',
+            fontSize: 13,
+            color: 'var(--text-secondary)',
+            cursor: loggingOut ? 'not-allowed' : 'pointer',
+            opacity: loggingOut ? 0.5 : 1,
+            fontFamily: '"Geist", sans-serif',
+            textDecoration: 'none',
+          }}
+          onMouseEnter={(e) => {
+            if (!loggingOut) {
+              e.currentTarget.style.color = 'var(--text-primary)';
+              e.currentTarget.style.textDecoration = 'underline';
+            }
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.color = loggingOut
+              ? 'var(--text-secondary)'
+              : 'var(--text-secondary)';
+            e.currentTarget.style.textDecoration = 'none';
+          }}
+        >
+          {loggingOut ? 'Resetting...' : 'Reset & logout'}
+        </button>
       </div>
     </Layout>
   );
