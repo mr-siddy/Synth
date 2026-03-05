@@ -3,6 +3,7 @@ import type { OnboardingState } from '../hooks/useOnboarding';
 import StepIndicator from './StepIndicator';
 import ImageCarousel from './ImageCarousel';
 import { zeroPad, TOTAL_STEPS } from '../utils/format';
+import useIsMobile from '../hooks/useIsMobile';
 
 interface LayoutProps {
   step: OnboardingState['step'];
@@ -17,6 +18,7 @@ function stepToNumber(step: OnboardingState['step']): number {
 
 export default function Layout({ step, children }: LayoutProps) {
   const currentStep = stepToNumber(step);
+  const isMobile = useIsMobile();
 
   return (
     <div style={{ minHeight: '100vh' }}>
@@ -36,7 +38,7 @@ export default function Layout({ step, children }: LayoutProps) {
           style={{
             maxWidth: 1200,
             margin: '0 auto',
-            padding: '0 24px',
+            padding: isMobile ? '0 16px' : '0 24px',
             height: 56,
             display: 'flex',
             alignItems: 'center',
@@ -79,7 +81,7 @@ export default function Layout({ step, children }: LayoutProps) {
         {/* Left column — form content */}
         <div
           style={{
-            width: '50%',
+            width: isMobile ? '100%' : '50%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -89,7 +91,7 @@ export default function Layout({ step, children }: LayoutProps) {
             style={{
               maxWidth: 480,
               width: '100%',
-              padding: '48px 24px',
+              padding: isMobile ? '32px 20px' : '48px 24px',
             }}
           >
             <StepIndicator current={currentStep} total={TOTAL_STEPS} />
@@ -97,17 +99,19 @@ export default function Layout({ step, children }: LayoutProps) {
           </div>
         </div>
 
-        {/* Right column — image showcase */}
-        <div
-          style={{
-            width: '50%',
-            padding: '24px 24px 24px 0',
-            display: 'flex',
-            alignItems: 'center',
-          }}
-        >
-          <ImageCarousel />
-        </div>
+        {/* Right column — image showcase (hidden on mobile) */}
+        {!isMobile && (
+          <div
+            style={{
+              width: '50%',
+              padding: '24px 24px 24px 0',
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
+            <ImageCarousel />
+          </div>
+        )}
       </div>
     </div>
   );

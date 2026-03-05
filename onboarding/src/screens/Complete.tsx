@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Layout from '../components/Layout';
+import useIsMobile from '../hooks/useIsMobile';
 
 interface CompleteProps {
   onLogout?: () => void;
@@ -8,6 +9,7 @@ interface CompleteProps {
 
 export default function Complete({ onLogout, messenger }: CompleteProps) {
   const [loggingOut, setLoggingOut] = useState(false);
+  const isMobile = useIsMobile();
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -32,7 +34,7 @@ export default function Complete({ onLogout, messenger }: CompleteProps) {
       >
         <div
           style={{
-            fontSize: 56,
+            fontSize: isMobile ? 40 : 56,
             color: 'var(--accent)',
             marginBottom: 16,
             lineHeight: 1,
@@ -41,7 +43,7 @@ export default function Complete({ onLogout, messenger }: CompleteProps) {
           &#10003;
         </div>
 
-        <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>
+        <h1 style={{ fontSize: isMobile ? 24 : 32, fontWeight: 700, marginBottom: 8 }}>
           You're all set.
         </h1>
         <p

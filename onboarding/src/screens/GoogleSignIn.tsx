@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Layout from '../components/Layout';
 import ErrorBanner from '../components/ErrorBanner';
+import useIsMobile from '../hooks/useIsMobile';
 
 interface GoogleSignInProps {
   onConnected: (sessionToken: string) => void;
@@ -42,12 +43,13 @@ export default function GoogleSignIn({
   onError,
 }: GoogleSignInProps) {
   const [loading, setLoading] = useState(false);
+  const isMobile = useIsMobile();
 
   if (alreadyConnected) {
     return (
       <Layout step={1}>
         <div className="screen-enter screen-active">
-          <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>
+          <h1 style={{ fontSize: isMobile ? 24 : 32, fontWeight: 700, marginBottom: 8 }}>
             Sign in to get started
           </h1>
           <p
@@ -116,7 +118,7 @@ export default function GoogleSignIn({
   return (
     <Layout step={1}>
       <div className="screen-enter screen-active">
-        <h1 style={{ fontSize: 32, fontWeight: 700, marginBottom: 8 }}>
+        <h1 style={{ fontSize: isMobile ? 24 : 32, fontWeight: 700, marginBottom: 8 }}>
           Sign in to get started
         </h1>
         <p
