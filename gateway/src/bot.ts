@@ -80,13 +80,24 @@ export async function startBot(): Promise<Bot> {
     }
   });
 
-  // bot.start() runs long-polling and never resolves — fire and forget
-  bot.start({
-    onStart: () => console.log('Telegram bot started (@SynthAssistBot)'),
+  // Catch middleware errors so they don't crash the process
+  bot.catch((err) => {
+    console.error('Telegram bot middleware error:', err.message || err);
   });
 
   // Wait for bot.init() to verify the token is valid
   await bot.init();
+
+  // bot.start() runs long-polling and never resolves — fire and forget.
+  // Catch polling errors (e.g. 409 conflict from duplicate instances)
+  // so they log instead of crashing the process.
+  bot.start({
+    onStart: () => console.log('Telegram bot started (@SynthAssistBot)'),
+  }).catch((err) => {
+    console.error('Telegram bot polling error:', err.message || err);
+    console.error('Bot polling stopped — will not receive messages until restart');
+  });
+
   return bot;
 }
 
