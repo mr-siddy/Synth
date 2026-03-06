@@ -3,6 +3,7 @@ import Layout from '../components/Layout';
 import GroupCard from '../components/GroupCard';
 import ErrorBanner from '../components/ErrorBanner';
 import type { Group } from '../hooks/useOnboarding';
+import useIsMobile from '../hooks/useIsMobile';
 
 interface PickGroupProps {
   groups: Group[];
@@ -23,6 +24,7 @@ export default function PickGroup({
   const [selected, setSelected] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [loading, setLoading] = useState(groups.length === 0);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (groups.length > 0) return;
@@ -73,7 +75,7 @@ export default function PickGroup({
   return (
     <Layout step={3}>
       <div className="screen-enter screen-active">
-        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
+        <h1 style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, marginBottom: 8 }}>
           Select a group
         </h1>
         <p
@@ -131,7 +133,7 @@ export default function PickGroup({
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 8,
-                maxHeight: 320,
+                maxHeight: isMobile ? 240 : 320,
                 overflowY: 'auto',
               }}
             >
@@ -158,7 +160,7 @@ export default function PickGroup({
               style={{
                 marginTop: 24,
                 width: '100%',
-                padding: '14px 24px',
+                padding: isMobile ? '12px 16px' : '14px 24px',
                 background: 'var(--text-primary)',
                 color: '#FFFFFF',
                 border: 'none',

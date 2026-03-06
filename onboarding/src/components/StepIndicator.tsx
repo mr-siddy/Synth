@@ -1,4 +1,5 @@
 import { zeroPad } from '../utils/format';
+import useIsMobile from '../hooks/useIsMobile';
 
 interface StepIndicatorProps {
   current: number;
@@ -13,14 +14,16 @@ const STEP_LABELS: Record<number, string> = {
 };
 
 export default function StepIndicator({ current, total }: StepIndicatorProps) {
+  const isMobile = useIsMobile();
+
   return (
     <div
       style={{
         display: 'flex',
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
-        marginBottom: 40,
+        gap: isMobile ? 4 : 8,
+        marginBottom: isMobile ? 24 : 40,
       }}
     >
       {Array.from({ length: total }, (_, i) => {
@@ -71,7 +74,7 @@ export default function StepIndicator({ current, total }: StepIndicatorProps) {
             {stepNum < total && (
               <div
                 style={{
-                  width: 24,
+                  width: isMobile ? 12 : 24,
                   height: 1,
                   background: 'var(--border)',
                   flexShrink: 0,

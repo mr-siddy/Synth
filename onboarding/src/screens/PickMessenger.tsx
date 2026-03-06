@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Layout from '../components/Layout';
 import MessengerCard from '../components/MessengerCard';
 import ErrorBanner from '../components/ErrorBanner';
+import useIsMobile from '../hooks/useIsMobile';
 
 interface PickMessengerProps {
   onSelected: (messenger: 'whatsapp' | 'telegram') => void;
@@ -16,6 +17,7 @@ export default function PickMessenger({
 }: PickMessengerProps) {
   const [selected, setSelected] = useState<'whatsapp' | 'telegram' | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const isMobile = useIsMobile();
 
   const handleContinue = async () => {
     if (!selected) return;
@@ -46,7 +48,7 @@ export default function PickMessenger({
   return (
     <Layout step={2}>
       <div className="screen-enter screen-active">
-        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
+        <h1 style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, marginBottom: 8 }}>
           Choose your messenger
         </h1>
         <p
@@ -61,7 +63,7 @@ export default function PickMessenger({
 
         {error && <ErrorBanner message={error} onDismiss={() => onError(null)} />}
 
-        <div style={{ display: 'flex', flexDirection: 'row', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 16 }}>
           <MessengerCard
             title="WhatsApp"
             description="Scan a QR code to link your account"

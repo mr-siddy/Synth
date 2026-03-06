@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Layout from '../components/Layout';
 import QRCodeDisplay from '../components/QRCode';
 import ErrorBanner from '../components/ErrorBanner';
+import useIsMobile from '../hooks/useIsMobile';
 
 interface ConnectWhatsAppProps {
   onConnected: () => void;
@@ -21,6 +22,7 @@ export default function ConnectWhatsApp({
     'connecting',
   );
   const wsRef = useRef<WebSocket | null>(null);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (alreadyConnected) {
@@ -97,7 +99,7 @@ export default function ConnectWhatsApp({
   return (
     <Layout step={3}>
       <div className="screen-enter screen-active">
-        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
+        <h1 style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, marginBottom: 8 }}>
           Connect WhatsApp
         </h1>
         <p style={{ fontSize: 15, color: 'var(--text-secondary)', marginBottom: 32 }}>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Layout from '../components/Layout';
 import ErrorBanner from '../components/ErrorBanner';
+import useIsMobile from '../hooks/useIsMobile';
 
 interface ConnectTelegramProps {
   onConnected: () => void;
@@ -16,6 +17,7 @@ export default function ConnectTelegram({
   const [linkUrl, setLinkUrl] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [linked, setLinked] = useState(false);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     const sessionToken = sessionStorage.getItem('sessionToken') || '';
@@ -96,7 +98,7 @@ export default function ConnectTelegram({
   return (
     <Layout step={3}>
       <div className="screen-enter screen-active">
-        <h1 style={{ fontSize: 28, fontWeight: 700, marginBottom: 8 }}>
+        <h1 style={{ fontSize: isMobile ? 22 : 28, fontWeight: 700, marginBottom: 8 }}>
           Connect Telegram
         </h1>
         <p style={{ fontSize: 15, color: 'var(--text-secondary)', marginBottom: 32 }}>
