@@ -5,6 +5,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { google } from 'googleapis';
 import { v4 as uuidv4 } from 'uuid';
 import {
+  FRONTEND_BASE_PATH,
   FRONTEND_ORIGIN,
   GATEWAY_PORT,
   GOOGLE_CLIENT_ID,
@@ -45,7 +46,7 @@ export function startApi(): http.Server {
     const oauth2 = new google.auth.OAuth2(
       GOOGLE_CLIENT_ID,
       GOOGLE_CLIENT_SECRET,
-      `${FRONTEND_ORIGIN}/callback`,
+      `${FRONTEND_ORIGIN}${FRONTEND_BASE_PATH}/callback`,
     );
     const url = oauth2.generateAuthUrl({
       access_type: 'offline',
@@ -67,7 +68,7 @@ export function startApi(): http.Server {
       res.status(400).json({ error: 'Missing authorization code' });
       return;
     }
-    const redirectUri = `${FRONTEND_ORIGIN}/callback`;
+    const redirectUri = `${FRONTEND_ORIGIN}${FRONTEND_BASE_PATH}/callback`;
     console.log('OAuth callback:', { code: code.slice(0, 20) + '...', redirectUri });
     const oauth2 = new google.auth.OAuth2(
       GOOGLE_CLIENT_ID,

@@ -27,6 +27,8 @@ export const FRONTEND_ORIGIN = `http://localhost:${FRONTEND_PORT}`;
 export const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN || '';
 export const NANOCLAW_IMAGE = process.env.NANOCLAW_IMAGE || 'nanoclaw:latest';
 
+export const FRONTEND_BASE_PATH = process.env.FRONTEND_BASE_PATH || '';
+
 export const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
 export const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
 

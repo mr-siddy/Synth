@@ -72,7 +72,7 @@ function OAuthCallback({
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename="/synthclaw">
       <AppRoutes />
     </BrowserRouter>
   );

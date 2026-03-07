@@ -31,7 +31,7 @@ function Navbar() {
         <a href="#api" className="navbar__link">API</a>
         <a href="#pricing" className="navbar__link">PRICING</a>
         <a href="#support" className="navbar__link">SUPPORT</a>
-        <button className="navbar__login">LOGIN</button>
+        <a href="/synthclaw" className="navbar__login">LOGIN</a>
       </div>
     </nav>
   )
